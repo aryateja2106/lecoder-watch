@@ -16,16 +16,16 @@ A file's purpose is its own first comment line; a missing one is a defect in the
 |---|---|---|---|
 | `Shared/` | 17 | ~4,000 | Wire types and pure logic both apps compile; the self-checks link against these |
 | `iOS/` | 27 | ~12,100 | iPhone app: machine list, terminal, remote screen, pairing, relay to the watch |
-| `Watch/` | 7 | ~4,700 | Watch app: attention list, terminal, remote control; talks to meshd or via the phone |
+| `Watch/` | 7 | ~4,900 | Watch app: attention list, terminal, remote control; talks to meshd or via the phone |
 | `MeshDesktop/` | 4 | ~800 | Mac menu-bar app: daemon status, permissions window, pairing QR. Copies its wire types |
 | `MeshWatchWidgets/` | 3 | ~200 | iOS Live Activity: Lock Screen, Dynamic Island, Smart Stack |
 | `WatchWidgets/` | 1 | ~100 | Watch complication reading the shared App Group glance |
 | `install/payload/meshd/` | 26 | ~7,900 | The daemon (bun + TypeScript). The ONE shipping copy; server.ts is the route table |
-| `install/payload/bin/` | 9 | ~3,700 | The mesh CLI and the helper binaries installed to ~/.mesh/bin |
+| `install/payload/bin/` | 9 | ~3,800 | The mesh CLI and the helper binaries installed to ~/.mesh/bin |
 | `install/payload/rmux-bridge/` | 4 | ~1,000 | Second daemon on :7820 serving the phone's xterm.js terminal |
 | `install/` | 3 | ~1,000 | The installer the one-liner fetches; runs on macOS and Linux |
 | `web/` | 4 | ~1,300 | Landing page (mesh.lesearch.ai) and the privacy page |
-| `scripts/` | 130 | ~12,700 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
+| `scripts/` | 132 | ~12,900 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
 
 Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `Shared/MeshClient.swift`, `install/payload/meshd/server.ts`, `install/payload/meshd/auth.ts`, `install/payload/meshd/pair.ts`, `project.yml`.
 
@@ -158,7 +158,7 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | `mesh-codex-notify` | S | Codex `notify` shim: runs the user's original notify hook if any, then posts a 'Codex turn ended' event to meshd | check-mesh-hook |
 | `mesh-event` | S | post a small agent notification (source, title, body) to the local meshd /events feed | check-mesh-hook, check-package-mesh-install |
 | `mesh-hook` | M | the Claude Code / Codex hook: reads the hook JSON on stdin, resolves the mux session and pane, and POSTs an event to meshd /events | check-agent-identity-transport, check-mesh-hook, check-mesh-uninstall, check-roundtrip |
-| `mesh-input.swift` | M | macOS input injection for meshd | check-mesh-chords, check-mesh-input, check-remote-screen-gestures |
+| `mesh-input.swift` | M | macOS input injection for meshd | check-input-background-session, check-mesh-chords, check-mesh-input, check-remote-screen-gestures |
 | `mesh-kb` | S | read/write the meshd shared knowledge base from any agent/machine | — |
 | `mesh-self-check` | S | probe this machine's meshd (health, auth, tailnet) with correctly quoted curl arguments and report ok/false per probe | check-shell-quoting |
 | `start-cmux-bridge` | S | Re-exec in the current interactive shell so launchctl asuser inherits the GUI session | — |

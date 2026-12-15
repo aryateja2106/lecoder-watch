@@ -48,6 +48,8 @@
 | `check-harness-picker.sh` | S | scripts/check-harness-picker.sh — verify agent CLI lists and usage |
 | `check-herdr-sessions.sh` | M | the herdr lane, against a stub `herdr` binary |
 | `check-host-guard.sh` | S | this machine answers to its own name, and to nobody else's |
+| `check-input-background-session.sh` | S | Self-check: remote input lands when meshd's login session is not the one on screen |
+| `check-input-helper-respawn.sh` | S | Self-check: remote input recovers when the mesh-input helper dies |
 | `check-inspect-crop.sh` | M | Inspect mode: does the watch draw a cropped frame as the viewport it already is, and can a side tap actually cross the screen |
 | `check-install-idempotent.sh` | S | re-running the one-liner does not reinstall on top of itself, an older install still upgrades, and an unset SHELL does not kill the run |
 | `check-intent.sh` | S | Needle 2 turns wrist phrases into the right daemon call (PRODUCT.md §9, slice 1) |

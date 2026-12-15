@@ -20,15 +20,15 @@
 | GET | `/agents/:x/resumable` | token | handoff.ts:281 |
 | POST | `/agents/:x/send` | token | server.ts:1491 |
 | POST | `/agents/new` | token | server.ts:1506 |
-| GET | `/apps` | token | input.ts:530 |
-| POST | `/apps` | token | input.ts:534 |
-| GET | `/built-apps` | token | apps.ts:281 |
-| POST | `/built-apps/:x/install` | token | apps.ts:295 |
-| POST | `/built-apps/:x/push` | token | apps.ts:285 |
-| GET | `/clipboard` | token | input.ts:483 |
-| POST | `/clipboard` | token | input.ts:487 |
-| GET | `/desktop` | token | input.ts:496 |
-| GET | `/displays` | token | input.ts:501 |
+| GET | `/apps` | token | input.ts:534 |
+| POST | `/apps` | token | input.ts:538 |
+| GET | `/built-apps` | token | apps.ts:293 |
+| POST | `/built-apps/:x/install` | token | apps.ts:307 |
+| POST | `/built-apps/:x/push` | token | apps.ts:297 |
+| GET | `/clipboard` | token | input.ts:487 |
+| POST | `/clipboard` | token | input.ts:491 |
+| GET | `/desktop` | token | input.ts:500 |
+| GET | `/displays` | token | input.ts:505 |
 | GET | `/doctor` | token | doctor.ts:123 |
 | POST | `/doctor/fix` | token | doctor.ts:124 |
 | GET | `/events` | token | server.ts:1424 |
@@ -43,32 +43,32 @@
 | GET | `/fs/read` | token | files.ts:116 |
 | POST | `/fs/write` | token | files.ts:121 |
 | ANY | `/health` | none | server.ts:1334 |
-| GET | `/input` | token | input.ts:474 |
-| POST | `/input` | token | input.ts:477 |
+| GET | `/input` | token | input.ts:478 |
+| POST | `/input` | token | input.ts:481 |
 | POST | `/kb` | token | server.ts:1440 |
 | PUT | `/kb` | token | server.ts:1440 |
 | GET | `/kb/:x/:x` | token | server.ts:1454 |
 | GET | `/kb/search` | token | server.ts:1444 |
 | POST | `/la/token` | token | push.ts:458 |
-| POST | `/open` | token | input.ts:519 |
+| POST | `/open` | token | input.ts:523 |
 | POST | `/pair/claim` | none | pair.ts:109 |
 | GET | `/pair/new` | none | pair.ts:96 |
 | GET | `/push` | token | push.ts:441 |
 | POST | `/push/register` | token | push.ts:444 |
 | POST | `/push/test` | token | push.ts:494 |
 | GET | `/resumable` | token | handoff.ts:275 |
-| GET | `/screen.jpg` | token | input.ts:507 |
+| GET | `/screen.jpg` | token | input.ts:511 |
 | GET | `/sessions` | token | sessions.ts:444 |
 | POST | `/sessions/:x/:x/resume` | token | sessions.ts:443 |
 | POST | `/sessions/mirror-peers` | token | sessions.ts:426 |
 | GET | `/sessions/mirror-token` | token | sessions.ts:423 |
 | GET | `/sessions/search` | token | sessions.ts:441 |
 | ANY | `/stats` | token | server.ts:1420 |
-| POST | `/system` | token | input.ts:557 |
+| POST | `/system` | token | input.ts:561 |
 | ANY | `/tailnet` | token | server.ts:1421 |
 | ANY | `/usage` | token | server.ts:1423 |
-| GET | `/volume` | token | input.ts:562 |
-| POST | `/volume` | token | input.ts:562 |
+| GET | `/volume` | token | input.ts:566 |
+| POST | `/volume` | token | input.ts:566 |
 | POST | `/wake` | token | server.ts:1410 |
 
 ### `meshd/cmux-bridge.ts` (its own listener)
@@ -82,12 +82,12 @@
 
 | method | path | auth | where |
 |---|---|---|---|
-| ANY | `/` | see file | rmux-bridge/src/server.ts:444 |
-| ANY | `/attach` | see file | rmux-bridge/src/server.ts:456 |
-| ANY | `/health` | see file | rmux-bridge/src/server.ts:437 |
-| ANY | `/xterm/addon-fit.js` | see file | rmux-bridge/src/server.ts:453 |
-| ANY | `/xterm/xterm.css` | see file | rmux-bridge/src/server.ts:447 |
-| ANY | `/xterm/xterm.js` | see file | rmux-bridge/src/server.ts:450 |
+| ANY | `/` | see file | rmux-bridge/src/server.ts:504 |
+| ANY | `/attach` | see file | rmux-bridge/src/server.ts:516 |
+| ANY | `/health` | see file | rmux-bridge/src/server.ts:486 |
+| ANY | `/xterm/addon-fit.js` | see file | rmux-bridge/src/server.ts:513 |
+| ANY | `/xterm/xterm.css` | see file | rmux-bridge/src/server.ts:507 |
+| ANY | `/xterm/xterm.js` | see file | rmux-bridge/src/server.ts:510 |
 
 ## Capabilities
 
@@ -111,15 +111,15 @@ The daemon advertises these strings on `/health`; the phone and watch gate featu
 | `pair` | — (nothing gates it) | no |
 | `doctor` | — (nothing gates it) | no |
 | `wake` | MeshStore.swift:953 | no |
-| `screenRegion` | MeshClient.swift:237, RemoteView.swift:323, RemoteScreenView.swift:110 | yes |
+| `screenRegion` | MeshClient.swift:237, RemoteView.swift:329, RemoteScreenView.swift:110 | yes |
 | `openUrl` | MeshClient.swift:572 | yes |
 | `power` | MeshClient.swift:555, ContentView.swift:668 | yes |
 | `laPush` | MeshClient.swift:590 | yes |
 | `sessionStatus` | — (nothing gates it) | yes |
 | `paste` | MeshClient.swift:320, RemoteScreenView.swift:111 | yes |
-| `captureJoin` | MeshClient.swift:300, WatchMeshStore.swift:552 | yes |
+| `captureJoin` | MeshClient.swift:300, WatchMeshStore.swift:579 | yes |
 | `redact` | ExposedSecretsScreen.swift:43, ExposedSecretsScreen.swift:84 | no |
-| `chat` | TerminalView.swift:875 | no |
+| `chat` | WatchMeshStore.swift:603, TerminalView.swift:875 | no |
 | `apps` | TerminalView.swift:111 | no |
 | `handoff` | MeshClient.swift:611, MeshClient.swift:620, MeshClient.swift:632 | no |
 | `brain` | — (nothing gates it) | no |
