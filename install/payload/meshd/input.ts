@@ -114,9 +114,13 @@ function ensureHelper(): Promise<string | null> {
 // with and recycle it the moment a status check sees the grant land.
 let helperWasTrusted = false;
 
+/// A process ended by a signal has signalCode set and exitCode still null, so exitCode
+/// alone called a dead helper alive: every later event went to it and was answered ok.
+const helperAlive = () => !!helper && helper.exitCode === null && helper.signalCode === null;
+
 async function stream(trusted: boolean): Promise<any> {
-  if (helper && helper.exitCode === null && helperWasTrusted === trusted) return helper;
-  if (helper && helper.exitCode === null) helper.kill();
+  if (helperAlive() && helperWasTrusted === trusted) return helper;
+  if (helper && helperAlive()) helper.kill();
   const bin = await ensureHelper();
   if (!bin) return null;
   helper = Bun.spawn([bin], { stdin: "pipe", stdout: "ignore", stderr: "ignore" });

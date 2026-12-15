@@ -44,6 +44,23 @@ let flags = Set(CommandLine.arguments.dropFirst())
 /// which nobody can run twice in a row.
 let dryRun = flags.contains("--dry-run")
 
+// MARK: - Which login session this is
+
+/// Two people can be logged in to one Mac. Only one of them is on the physical screen;
+/// the other session keeps running behind it, usually locked, and that can be the one
+/// meshd belongs to. `screencapture` still works there, so the remote shows a picture.
+struct LoginSession {
+    let onConsole: Bool
+    let locked: Bool
+
+    static func current() -> LoginSession {
+        let info = CGSessionCopyCurrentDictionary() as? [String: Any] ?? [:]
+        // Absent means "no window server to ask"; keep the old route in that case.
+        return LoginSession(onConsole: info["kCGSSessionOnConsoleKey"] as? Bool ?? true,
+                            locked: info["CGSSessionScreenIsLocked"] as? Bool ?? false)
+    }
+}
+
 // MARK: - Permission check mode
 
 if flags.contains("--check") {
@@ -58,7 +75,8 @@ if flags.contains("--check") {
     let path = (CommandLine.arguments.first ?? "mesh-input")
         .replacingOccurrences(of: "\\", with: "\\\\")
         .replacingOccurrences(of: "\"", with: "\\\"")
-    print("{\"trusted\":\(trusted),\"screen\":\(screen),\"path\":\"\(path)\"}")
+    let session = LoginSession.current()
+    print("{\"trusted\":\(trusted),\"screen\":\(screen),\"onConsole\":\(session.onConsole),\"locked\":\(session.locked),\"path\":\"\(path)\"}")
     exit(trusted ? 0 : 1)
 }
 
@@ -194,12 +212,31 @@ func describe(_ event: CGEvent) -> String {
     }
 }
 
+/// Where events enter the system. The HID tap is the hardware's own entrance, and the
+/// hardware belongs to whoever is on the physical screen: posted from a session in the
+/// background, every event is discarded and the cursor snaps back to the corner, with no
+/// error anywhere. Measured 2026-12-15 on a Mac with two accounts logged in: 0 of 6 moves
+/// landed through the HID tap, 6 of 6 through the session tap.
+///
+/// Re-read at most once a second, because this process outlives a user switch and a drag
+/// posts far too many events to ask every time.
+var tapReadAt = Date.distantPast
+var tap = CGEventTapLocation.cghidEventTap
+func eventTap() -> CGEventTapLocation {
+    let now = Date()
+    if now.timeIntervalSince(tapReadAt) > 1 {
+        tapReadAt = now
+        tap = LoginSession.current().onConsole ? .cghidEventTap : .cgSessionEventTap
+    }
+    return tap
+}
+
 func post(_ event: CGEvent?, settle: UInt32 = 0) {
     guard let event else { return }
     // Before the post, never after: a --dry-run that still injected would be worse than
     // having no test at all.
     if dryRun { print(describe(event)); return }
-    event.post(tap: .cghidEventTap)
+    event.post(tap: eventTap())
     if settle > 0 { usleep(settle) }
 }
 
