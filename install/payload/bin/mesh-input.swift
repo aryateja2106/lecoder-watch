@@ -264,11 +264,12 @@ var sent: (posted: CGPoint, exact: CGPoint, at: TimeInterval)?
 /// place without either one, 6 of 6 with both). The rounding is in moveCursor; this is the
 /// wait. It watches for arrival because a fixed 2 ms was too short for the first event of a
 /// fresh process. Only presses wait, and only on that route; moves never do.
+let pressFence: UInt32 = 1_000    // µs per look at the cursor, and once after it arrives
 func settleBeforePress() {
     guard let sent, !dryRun, eventTap() == .cgSessionEventTap,
           ProcessInfo.processInfo.systemUptime - sent.at < 0.1 else { return }
-    for _ in 0..<50 where CGEvent(source: nil)?.location != sent.posted { usleep(1_000) }
-    usleep(1_000)
+    for _ in 0..<50 where CGEvent(source: nil)?.location != sent.posted { usleep(pressFence) }
+    usleep(pressFence)
 }
 
 func cursor() -> CGPoint {

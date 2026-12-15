@@ -33,7 +33,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | apnsEnvironment | func | Shared/APNsEnvironment.swift:32 |
 | AppList | struct | Shared/Models.swift:1103 |
 | AppLock | class | iOS/AppLock.swift:12 |
-| apply | func | install/payload/bin/mesh-input.swift:548 |
+| apply | func | install/payload/bin/mesh-input.swift:549 |
 | AppMeta | type | install/payload/meshd/apps.ts:25 |
 | AppRow | type | install/payload/meshd/apps.ts:141 |
 | appsErr | function | install/payload/bin/mesh:1861 |
@@ -102,13 +102,13 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | CheckShellQuoting | struct | scripts/check-shell-quoting.swift:5 |
 | CheckTrackpadClicks | struct | scripts/check-trackpad-clicks.swift:8 |
 | CheckWatchScrollback | struct | scripts/check-watch-scrollback.swift:17 |
-| clamp01 | func | install/payload/bin/mesh-input.swift:546 |
+| clamp01 | func | install/payload/bin/mesh-input.swift:547 |
 | clampedPan | func | Shared/ScreenZoom.swift:121 |
 | clampedZoom | func | Shared/ScreenZoom.swift:82 |
 | classifyRisk | func | Shared/RiskClassifier.swift:63 |
 | claudeProjectSlug | function | install/payload/meshd/chat.ts:48 |
 | clean | function | scripts/feedback-to-issues.ts:98 |
-| click | func | install/payload/bin/mesh-input.swift:326 |
+| click | func | install/payload/bin/mesh-input.swift:327 |
 | CloudError | struct | iOS/LeSearchCloud.swift:21 |
 | CloudSession | struct | iOS/LeSearchCloud.swift:5 |
 | cmdApps | function | install/payload/bin/mesh:1879 |
@@ -168,7 +168,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | CopyableCommand | struct | iOS/PairMachineView.swift:310 |
 | copySide | function | install/payload/bin/mesh:153 |
 | createLineRedactor | function | install/payload/meshd/redact.ts:153 |
-| cursor | func | install/payload/bin/mesh-input.swift:274 |
+| cursor | func | install/payload/bin/mesh-input.swift:275 |
 | cursorProjectSlug | function | install/payload/meshd/chat.ts:78 |
 | DaemonCapabilities | enum | Shared/DaemonCapabilities.swift:35 |
 | DaemonDown | struct | MeshDesktop/PermissionsView.swift:192 |
@@ -188,7 +188,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | DiskInfo | struct | Shared/Models.swift:256 |
 | display | func | install/payload/bin/mesh-input.swift:106 |
 | Display | struct | install/payload/bin/mesh-input.swift:88 |
-| displayContaining | func | install/payload/bin/mesh-input.swift:500 |
+| displayContaining | func | install/payload/bin/mesh-input.swift:501 |
 | DisplayInfo | struct | Shared/Models.swift:1075 |
 | DisplayList | struct | Shared/Models.swift:1091 |
 | displaySourceLabel | func | Shared/SessionCard.swift:55 |
@@ -233,7 +233,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | FoundChat | struct | iOS/ChatSearchView.swift:7 |
 | frameTransform | func | Shared/MeshClient.swift:684 |
 | freePort | function | install/payload/bin/mesh:926 |
-| frontmostWindow | func | install/payload/bin/mesh-input.swift:460 |
+| frontmostWindow | func | install/payload/bin/mesh-input.swift:461 |
 | FsEntry | struct | Shared/Models.swift:469 |
 | FsFile | struct | Shared/Models.swift:463 |
 | FsListing | struct | Shared/Models.swift:488 |
@@ -282,7 +282,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | herdrStatus | function | install/payload/meshd/herdr.ts:156 |
 | herdrTitle | function | install/payload/meshd/herdr.ts:131 |
 | HerdrWorkspaceRow | type | install/payload/meshd/herdr.ts:90 |
-| hold | func | install/payload/bin/mesh-input.swift:348 |
+| hold | func | install/payload/bin/mesh-input.swift:349 |
 | hooksInstalled | function | install/payload/bin/mesh:1616 |
 | hostNamesMatch | func | Shared/Models.swift:181 |
 | HTMLView | struct | iOS/FileViewer.swift:93 |
@@ -295,7 +295,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | inputStatus | function | install/payload/meshd/input.ts:202 |
 | installApp | function | install/payload/meshd/apps.ts:273 |
 | installedAgents | function | install/payload/meshd/doctor.ts:48 |
-| integer | func | install/payload/bin/mesh-input.swift:542 |
+| integer | func | install/payload/bin/mesh-input.swift:543 |
 | isActionable | function | install/payload/meshd/push.ts:228 |
 | isAuthorized | function | install/payload/meshd/auth.ts:21 |
 | isCodingAgent | func | Watch/WatchMeshStore.swift:6 |
@@ -410,8 +410,8 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | mirrorReadAllowed | function | install/payload/meshd/sessions.ts:321 |
 | MonitorBell | struct | iOS/ContentView.swift:58 |
 | MonitorView | struct | iOS/ContentView.swift:102 |
-| mouseButton | func | install/payload/bin/mesh-input.swift:318 |
-| moveCursor | func | install/payload/bin/mesh-input.swift:303 |
+| mouseButton | func | install/payload/bin/mesh-input.swift:319 |
+| moveCursor | func | install/payload/bin/mesh-input.swift:304 |
 | movedPointer | func | Shared/ScreenZoom.swift:69 |
 | NativeTerminalKeysTest | struct | scripts/native-terminal-keys-test.swift:4 |
 | NativeTerminalScreen | struct | iOS/NativeTerminalScreen.swift:10 |
@@ -431,8 +431,8 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | NotificationManager | class | iOS/NotificationManager.swift:9 |
 | NotificationPermission | class | MeshDesktop/PermissionsView.swift:221 |
 | NotificationRow | struct | MeshDesktop/PermissionsView.swift:157 |
-| number | func | install/payload/bin/mesh-input.swift:538 |
-| onScreen | func | install/payload/bin/mesh-input.swift:290 |
+| number | func | install/payload/bin/mesh-input.swift:539 |
+| onScreen | func | install/payload/bin/mesh-input.swift:291 |
 | OpenOnMacButton | struct | Watch/WatchViews.swift:521 |
 | out | function | install/payload/bin/mesh:114 |
 | outputPage | function | install/payload/meshd/chat.ts:305 |
@@ -467,7 +467,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | PinnedLimitEditor | struct | iOS/ContentView.swift:1542 |
 | PinnedLimitSession | struct | Shared/Models.swift:596 |
 | pinningTap | func | install/payload/bin/mesh-input.swift:239 |
-| placeWindow | func | install/payload/bin/mesh-input.swift:506 |
+| placeWindow | func | install/payload/bin/mesh-input.swift:507 |
 | plan | function | scripts/feedback-to-issues.ts:157 |
 | plistValue | function | install/payload/bin/mesh:1964 |
 | pointerGain | func | Shared/Models.swift:1346 |
@@ -475,10 +475,10 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | pollVersion | function | install/payload/bin/mesh:1131 |
 | post | func | install/payload/bin/mesh-input.swift:247 |
 | PowerAction | enum | Shared/PowerActions.swift:4 |
-| pressChord | func | install/payload/bin/mesh-input.swift:379 |
-| pressKey | func | install/payload/bin/mesh-input.swift:375 |
-| pressMedia | func | install/payload/bin/mesh-input.swift:424 |
-| pressPoint | func | install/payload/bin/mesh-input.swift:282 |
+| pressChord | func | install/payload/bin/mesh-input.swift:380 |
+| pressKey | func | install/payload/bin/mesh-input.swift:376 |
+| pressMedia | func | install/payload/bin/mesh-input.swift:425 |
+| pressPoint | func | install/payload/bin/mesh-input.swift:283 |
 | pretty | function | install/payload/meshd/pair.ts:55 |
 | primaryIPv4 | function | install/payload/meshd/wol.ts:137 |
 | primaryMac | function | install/payload/meshd/wol.ts:121 |
@@ -545,7 +545,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | say | function | install/payload/bin/mesh:120 |
 | ScannerViewController | class | iOS/PairingScanner.swift:69 |
 | ScreenPeekView | struct | Watch/WatchViews.swift:1565 |
-| scroll | func | install/payload/bin/mesh-input.swift:359 |
+| scroll | func | install/payload/bin/mesh-input.swift:360 |
 | search | function | install/payload/meshd/chats.ts:227 |
 | searchRoute | function | install/payload/meshd/chats.ts:267 |
 | searchWithDeadline | func | iOS/ChatSearchView.swift:121 |
@@ -576,7 +576,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | setExposureStatus | function | install/payload/meshd/redact.ts:246 |
 | setSupervisorToken | function | install/payload/bin/mesh:1301 |
 | SettingsTab | struct | iOS/ContentView.swift:1227 |
-| settleBeforePress | func | install/payload/bin/mesh-input.swift:267 |
+| settleBeforePress | func | install/payload/bin/mesh-input.swift:268 |
 | shellCommand | func | Shared/Models.swift:1486 |
 | shellQuotedArgument | func | Shared/Models.swift:1562 |
 | shortName | func | Watch/WatchViews.swift:1716 |
@@ -627,7 +627,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | TrackpadView | class | iOS/RemoteScreenView.swift:1279 |
 | treeVersion | function | install/payload/bin/mesh:866 |
 | TypeSheet | struct | Watch/RemoteView.swift:1624 |
-| typeText | func | install/payload/bin/mesh-input.swift:442 |
+| typeText | func | install/payload/bin/mesh-input.swift:443 |
 | UIColor | extension | iOS/NativeTerminalScreen.swift:389 |
 | uninstallSkills | function | install/payload/bin/mesh:1801 |
 | UsageLimit | struct | Shared/Models.swift:565 |
@@ -658,9 +658,9 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | watchSessionSubtitle | func | Watch/WatchViews.swift:484 |
 | WatchTouch | enum | Watch/WatchViews.swift:466 |
 | WatchWidgetsBundle | struct | WatchWidgets/WatchGlanceWidget.swift:6 |
-| windowFrame | func | install/payload/bin/mesh-input.swift:485 |
+| windowFrame | func | install/payload/bin/mesh-input.swift:486 |
 | WindowID | enum | MeshDesktop/MeshDesktopApp.swift:14 |
-| workArea | func | install/payload/bin/mesh-input.swift:472 |
+| workArea | func | install/payload/bin/mesh-input.swift:473 |
 | writeAppMeta | function | install/payload/bin/mesh:1873 |
 | writeDaemonEnv | function | install/payload/bin/mesh:1079 |
 | writeTokenFile | function | install/payload/bin/mesh:1287 |
