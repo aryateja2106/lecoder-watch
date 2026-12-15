@@ -11,7 +11,8 @@ each entry as you ship the slice, not at release time.
 
 - **Clicks and keys land when someone else's account is on the Mac's screen.** With two people
   logged in, the watch showed your wallpaper and ignored every tap and keystroke. Input now
-  goes to your own session, whether or not it is the one on the physical screen.
+  goes to your own session, whether or not it is the one on the physical screen. It also
+  recovers by itself if the Mac's input helper stops; before, it stayed dead until a restart.
 - **Find any past agent conversation, and pick it up.** Search every Claude Code and Codex
   conversation on every machine by what was said in it — from the phone (Terminal → the
   magnifying glass), from the CLI (`mesh sessions search "voice input"`), or from an agent

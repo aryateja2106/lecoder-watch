@@ -214,21 +214,34 @@ func describe(_ event: CGEvent) -> String {
 
 /// Where events enter the system. The HID tap is the hardware's own entrance, and the
 /// hardware belongs to whoever is on the physical screen: posted from a session in the
-/// background, every event is discarded and the cursor snaps back to the corner, with no
-/// error anywhere. Measured 2026-12-15 on a Mac with two accounts logged in: 0 of 6 moves
-/// landed through the HID tap, 6 of 6 through the session tap.
+/// background, events never reach that session and its cursor snaps back to the corner,
+/// with no error anywhere. Measured 2026-12-15 on a Mac with two accounts logged in: 0 of
+/// 6 moves landed through the HID tap, 6 of 6 through the session tap.
 ///
 /// Re-read at most once a second, because this process outlives a user switch and a drag
-/// posts far too many events to ask every time.
-var tapReadAt = Date.distantPast
+/// posts far too many events to ask every time. Uptime, not wall-clock: a clock that steps
+/// back would freeze the answer.
+var tapReadAt = -Double.infinity
 var tap = CGEventTapLocation.cghidEventTap
+/// Set while something is pressed down and not yet up: both halves must enter the same
+/// way, or the half that went in elsewhere stays held.
+var tapPinned = false
 func eventTap() -> CGEventTapLocation {
-    let now = Date()
-    if now.timeIntervalSince(tapReadAt) > 1 {
+    let now = ProcessInfo.processInfo.systemUptime
+    if !tapPinned, now - tapReadAt > 1 {
         tapReadAt = now
         tap = LoginSession.current().onConsole ? .cghidEventTap : .cgSessionEventTap
     }
     return tap
+}
+
+/// Keep one entrance for everything `body` presses and lets go of.
+func pinningTap(_ body: () -> Void) {
+    _ = eventTap()
+    let wasPinned = tapPinned
+    tapPinned = true
+    body()
+    tapPinned = wasPinned
 }
 
 func post(_ event: CGEvent?, settle: UInt32 = 0) {
@@ -240,14 +253,57 @@ func post(_ event: CGEvent?, settle: UInt32 = 0) {
     if settle > 0 { usleep(settle) }
 }
 
-func cursor() -> CGPoint { CGEvent(source: nil)?.location ?? .zero }
+/// The last place we sent the cursor. A move takes up to a millisecond to show up in what
+/// Quartz reports, and one batch is often "go there, click": read back at once, the click
+/// landed where the pointer had been before the tap. `posted` is what the event carried,
+/// `exact` the same place before rounding, so slow drags add up instead of stalling.
+var sent: (posted: CGPoint, exact: CGPoint, at: TimeInterval)?
+
+/// Through the session tap, a press throws the cursor back to the corner unless the move
+/// before it has arrived AND went to a whole-numbered point (measured: 0 of 6 kept their
+/// place without either one, 6 of 6 with both). The rounding is in moveCursor; this is the
+/// wait. It watches for arrival because a fixed 2 ms was too short for the first event of a
+/// fresh process. Only presses wait, and only on that route; moves never do.
+func settleBeforePress() {
+    guard let sent, !dryRun, eventTap() == .cgSessionEventTap,
+          ProcessInfo.processInfo.systemUptime - sent.at < 0.1 else { return }
+    for _ in 0..<50 where CGEvent(source: nil)?.location != sent.posted { usleep(1_000) }
+    usleep(1_000)
+}
+
+func cursor() -> CGPoint {
+    if let sent, ProcessInfo.processInfo.systemUptime - sent.at < 0.1 { return sent.exact }
+    let now = CGEvent(source: nil)?.location ?? .zero
+    if let sent, sent.posted == now { return sent.exact }
+    return now
+}
+
+/// A press goes where the cursor was really put, not to the fraction we remember.
+func pressPoint() -> CGPoint {
+    let exact = cursor()
+    if let sent, sent.exact == exact { return sent.posted }
+    return exact
+}
+
+/// The WindowServer stops the cursor at the edge of the screens, so what we remember has
+/// to stop there too — otherwise a drag past the edge has to be undone before it moves.
+func onScreen(_ point: CGPoint) -> CGPoint {
+    let all = activeDisplays().map(\.bounds)
+    if all.isEmpty || all.contains(where: { $0.contains(point) }) { return point }
+    let from = cursor()
+    guard let b = all.first(where: { $0.contains(from) }) ?? all.first else { return point }
+    return CGPoint(x: min(max(point.x, b.minX), b.maxX - 1), y: min(max(point.y, b.minY), b.maxY - 1))
+}
 
 /// `delta` is the movement the user actually made, for apps that read raw deltas
 /// (editors, canvases, games) rather than positions. It must stay nil for absolute
 /// jumps: the WindowServer re-derives position from a delta and runs it through
 /// pointer acceleration, so a delta-carrying jump lands somewhere near the target
 /// rather than on it.
-func moveCursor(to point: CGPoint, delta: CGVector? = nil) {
+func moveCursor(to target: CGPoint, delta: CGVector? = nil) {
+    let exact = onScreen(target)
+    let point = eventTap() == .cgSessionEventTap
+        ? CGPoint(x: exact.x.rounded(.down), y: exact.y.rounded(.down)) : exact
     let type: CGEventType = leftIsDown ? .leftMouseDragged : .mouseMoved
     let event = CGEvent(mouseEventSource: source, mouseType: type,
                         mouseCursorPosition: point, mouseButton: .left)
@@ -256,6 +312,7 @@ func moveCursor(to point: CGPoint, delta: CGVector? = nil) {
         event?.setDoubleValueField(.mouseEventDeltaY, value: delta.dy)
     }
     post(event)
+    if !dryRun { sent = (point, exact, ProcessInfo.processInfo.systemUptime) }
 }
 
 func mouseButton(_ name: String?) -> CGMouseButton {
@@ -267,27 +324,33 @@ func mouseButton(_ name: String?) -> CGMouseButton {
 }
 
 func click(_ button: CGMouseButton, count: Int) {
-    let point = cursor()
+    let point = pressPoint()
+    settleBeforePress()
     let (downType, upType): (CGEventType, CGEventType)
     switch button {
     case .right: (downType, upType) = (.rightMouseDown, .rightMouseUp)
     case .center: (downType, upType) = (.otherMouseDown, .otherMouseUp)
     default: (downType, upType) = (.leftMouseDown, .leftMouseUp)
     }
-    for n in 1...max(1, min(count, 3)) {
-        for type in [downType, upType] {
-            let event = CGEvent(mouseEventSource: source, mouseType: type,
-                                mouseCursorPosition: point, mouseButton: button)
-            event?.setIntegerValueField(.mouseEventClickState, value: Int64(n))
-            post(event, settle: clickFence)
+    pinningTap {
+        for n in 1...max(1, min(count, 3)) {
+            for type in [downType, upType] {
+                let event = CGEvent(mouseEventSource: source, mouseType: type,
+                                    mouseCursorPosition: point, mouseButton: button)
+                event?.setIntegerValueField(.mouseEventClickState, value: Int64(n))
+                post(event, settle: clickFence)
+            }
         }
     }
 }
 
 /// Hold/release the left button so a following `move` becomes a drag.
 func hold(_ down: Bool) {
-    let point = cursor()
+    let point = pressPoint()
+    settleBeforePress()
     leftIsDown = down
+    if down { _ = eventTap(); tapPinned = true }
+    defer { if !down { tapPinned = false } }
     post(CGEvent(mouseEventSource: source,
                  mouseType: down ? .leftMouseDown : .leftMouseUp,
                  mouseCursorPosition: point, mouseButton: .left), settle: keyFence)
@@ -310,6 +373,10 @@ func scroll(dx: Int32, dy: Int32) {
 /// refuse silently; meshd's input.ts checks the same names first and tells the client
 /// which one it could not map.
 func pressKey(_ name: String, mods: [String]) {
+    pinningTap { pressChord(name, mods: mods) }
+}
+
+private func pressChord(_ name: String, mods: [String]) {
     guard let code = KEYCODES[name.lowercased()] else { return }
     var held: [(key: CGKeyCode, flag: CGEventFlags)] = []
     var pressed = Set<CGKeyCode>()

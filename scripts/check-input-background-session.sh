@@ -25,7 +25,7 @@ awk '/^func post\(/,/^}/' "$SRC" | grep -q 'event.post(tap: eventTap())' \
 
 case "$state" in
   *'"trusted":true'*'"onConsole":false,"locked":true'*) ;;
-  *) echo "check-input-background-session: OK (routing only; SKIP live move — not a locked background session)"; exit 0 ;;
+  *) echo "check-input-background-session: OK (routing only; SKIP live move — needs Accessibility and a locked background session)"; exit 0 ;;
 esac
 
 cat > "$TMP/cursor.swift" <<'SWIFT'
@@ -37,9 +37,19 @@ SWIFT
 at() { printf '%s\n' "$1" | "$TMP/mesh-input"; sleep 0.3; "$TMP/cursor"; }
 first="$(at '{"t":"moveTo","x":0.25,"y":0.25}')"
 second="$(at '{"t":"moveTo","x":0.75,"y":0.75}')"
-at '{"t":"moveTo","x":0,"y":0}' >/dev/null
 if [ "$first" = "$second" ]; then
   echo "FAIL: the cursor did not follow — stayed at $first"
   exit 1
 fi
+# "Go there, then click" arrives as one batch. The press must not use the position from
+# before the move, and the cursor must still be there afterwards: both went wrong once.
+# Middle button, on a locked screen nobody is looking at.
+at '{"t":"moveTo","x":0.25,"y":0.25}' >/dev/null
+batch="$(at '{"t":"moveTo","x":0.75,"y":0.75}
+{"t":"click","button":"middle"}')"
+if [ "$batch" != "$second" ]; then
+  echo "FAIL: after move + click the cursor was at $batch, expected $second — taps would miss"
+  exit 1
+fi
+at '{"t":"moveTo","x":0,"y":0}' >/dev/null
 echo "check-input-background-session: OK (cursor went $first then $second in a locked background session)"
