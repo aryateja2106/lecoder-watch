@@ -439,6 +439,10 @@ final class RemoteControl: ObservableObject {
 // MARK: - Trackpad screen
 
 struct RemoteView: View {
+    private static let controlSpacing: CGFloat = 4
+    private static let minTrackpadHeight: CGFloat = 40
+    private static let displayPickerHeight: CGFloat = 20
+
     @EnvironmentObject var store: WatchMeshStore
     @StateObject private var remote: RemoteControl
     @State private var lastTranslation: CGSize = .zero
@@ -478,15 +482,23 @@ struct RemoteView: View {
             if inspecting {
                 inspector
             } else {
-                VStack(spacing: 4) {
-                    if !padOnly {
-                        if remote.displays.count > 1 { displayPicker }
-                        preview
+                GeometryReader { geo in
+                    let showsDisplayPicker = !padOnly && remote.displays.count > 1
+                    let pickerSpace = showsDisplayPicker ? Self.displayPickerHeight + Self.controlSpacing : 0
+                    let preferredPreviewHeight: CGFloat = remote.previewZoom > 1 ? 96 : 56
+                    let availablePreviewHeight = geo.size.height - RemoteTouch.minHeight
+                        - Self.minTrackpadHeight - 2 * Self.controlSpacing - pickerSpace
+
+                    VStack(spacing: Self.controlSpacing) {
+                        if !padOnly {
+                            if showsDisplayPicker { displayPicker }
+                            preview.frame(height: min(preferredPreviewHeight, max(0, availablePreviewHeight)))
+                        }
+                        trackpad
+                        controls
                     }
-                    trackpad
-                    controls
+                    .padding(.horizontal, 2)
                 }
-                .padding(.horizontal, 2)
             }
         }
         .navigationTitle("Control")
@@ -819,14 +831,17 @@ struct RemoteView: View {
                     Text("\(display.index)")
                         .font(.caption2)
                         .frame(maxWidth: .infinity)
+                        .frame(height: Self.displayPickerHeight)
+                        .background(
+                            remote.activeDisplay == display.index ? Color.blue.opacity(0.4) : Color.gray.opacity(0.22),
+                            in: Capsule()
+                        )
+                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.mini)
-                .tint(remote.activeDisplay == display.index ? .blue : nil)
+                .buttonStyle(.plain)
                 .accessibilityLabel(display.label)
             }
         }
-        .frame(height: 20)
     }
 
     // Tap the preview to put the cursor exactly there — far more usable on a 40mm
@@ -883,9 +898,8 @@ struct RemoteView: View {
             // fight, only the tap, and a tap still places the cursor.
             .onLongPressGesture(minimumDuration: 0.4) { enterInspect() }
         }
-        .frame(height: remote.previewZoom > 1 ? 96 : 56)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
         .overlay(alignment: .topTrailing) { zoomChips }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
     }
 
     /// Two chips rather than a pinch: a 44mm screen has no room for two fingers, and
@@ -942,22 +956,29 @@ struct RemoteView: View {
             // note on top, and one of those notes ("via phone") was never cleared, so
             // air mouse and drag lock could both be on with nothing to say so.
             .overlay(alignment: .center) {
-                if remote.dragLocked {
-                    Text("drag held — tap the lock to release").font(.caption2).foregroundStyle(.orange)
-                } else if remote.airMouse {
-                    Text("air mouse — point your arm").font(.caption2).foregroundStyle(.blue)
-                } else if remote.status?.trusted == false {
-                    Text("Needs Accessibility").font(.caption2).foregroundStyle(.orange)
-                } else if let note = remote.note {
-                    Text(note).font(.caption2).foregroundStyle(.secondary)
-                } else if remote.viaRelay {
-                    Text("via iPhone").font(.caption2).foregroundStyle(.secondary)
-                } else {
-                    Text("tap · tap-tap right-clicks").font(.caption2).foregroundStyle(.secondary)
+                Group {
+                    if remote.dragLocked {
+                        Text("drag held — tap the lock to release").foregroundStyle(.orange)
+                    } else if remote.airMouse {
+                        Text("air mouse — point your arm").foregroundStyle(.blue)
+                    } else if remote.status?.trusted == false {
+                        Text("Needs Accessibility").foregroundStyle(.orange)
+                    } else if let note = remote.note {
+                        Text(note).foregroundStyle(.secondary)
+                    } else if remote.viaRelay {
+                        Text("via iPhone").foregroundStyle(.secondary)
+                    } else {
+                        Text("tap · tap-tap right-clicks").foregroundStyle(.secondary)
+                    }
                 }
+                .font(.caption2)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 32)
+                .allowsHitTesting(false)
             }
-            .overlay(alignment: .topTrailing) { padModeChip }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, minHeight: Self.minTrackpadHeight, maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(
                 // Tap detection lives inside the drag: a separate .onTapGesture never
@@ -1001,6 +1022,7 @@ struct RemoteView: View {
                                   sensitivity: .medium, isContinuous: true,
                                   isHapticFeedbackEnabled: true)
             .onChange(of: crown) { old, new in remote.scroll((old - new) * 8) }
+            .overlay(alignment: .topTrailing) { padModeChip.padding(4) }
     }
 
     /// The five controls that drive the Mac, at a size a finger can actually pick out.
@@ -1035,25 +1057,18 @@ struct RemoteView: View {
                 RemoteHubView(remote: remote)
             } label: {
                 Image(systemName: "ellipsis.circle")
-                    .font(.caption)
-                    .frame(maxWidth: .infinity, minHeight: RemoteTouch.minHeight)
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .buttonStyle(ControlButtonStyle())
             .accessibilityLabel("More Mac controls")
         }
-        .frame(height: RemoteTouch.minHeight)
     }
 
     @ViewBuilder
     private var primaryClickButton: some View {
         let button = Button { remote.perform([.click()]) } label: {
             Image(systemName: "cursorarrow.click")
-                .font(.caption)
-                .frame(maxWidth: .infinity, minHeight: RemoteTouch.minHeight)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
+        .buttonStyle(ControlButtonStyle())
         .accessibilityLabel("Click")
 
         if #available(watchOS 11.0, *) {
@@ -1070,11 +1085,12 @@ struct RemoteView: View {
             Image(systemName: padOnly
                   ? "arrow.down.right.and.arrow.up.left"
                   : "arrow.up.left.and.arrow.down.right")
+                .font(.system(size: 9, weight: .bold))
+                .frame(width: 28, height: 28)
+                .background(.black.opacity(0.4), in: Circle())
+                .contentShape(Rectangle())
         }
-        .font(.system(size: 9, weight: .bold))
-        .buttonStyle(.bordered)
-        .controlSize(.mini)
-        .padding(2)
+        .buttonStyle(.plain)
         .accessibilityLabel(padOnly ? "Show screen preview" : "Full trackpad")
     }
 
@@ -1082,13 +1098,24 @@ struct RemoteView: View {
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.caption)
-                .frame(maxWidth: .infinity, minHeight: RemoteTouch.minHeight)
         }
-        .buttonStyle(.bordered)
-        .controlSize(.small)
-        .tint(tint)
+        .buttonStyle(ControlButtonStyle(tint: tint))
         .accessibilityLabel(label)
+    }
+
+    private struct ControlButtonStyle: ButtonStyle {
+        var tint: Color? = nil
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .frame(maxWidth: .infinity)
+                .frame(height: RemoteTouch.minHeight)
+                .font(.caption)
+                .background((tint ?? .gray).opacity(tint == nil ? 0.22 : 0.4),
+                            in: RoundedRectangle(cornerRadius: 10))
+                .contentShape(Rectangle())
+                .opacity(configuration.isPressed ? 0.65 : 1)
+        }
     }
 }
 

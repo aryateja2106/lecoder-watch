@@ -16,7 +16,7 @@ A file's purpose is its own first comment line; a missing one is a defect in the
 |---|---|---|---|
 | `Shared/` | 17 | ~4,000 | Wire types and pure logic both apps compile; the self-checks link against these |
 | `iOS/` | 27 | ~12,100 | iPhone app: machine list, terminal, remote screen, pairing, relay to the watch |
-| `Watch/` | 7 | ~4,700 | Watch app: attention list, terminal, remote control; talks to meshd or via the phone |
+| `Watch/` | 7 | ~4,900 | Watch app: attention list, terminal, remote control; talks to meshd or via the phone |
 | `MeshDesktop/` | 4 | ~800 | Mac menu-bar app: daemon status, permissions window, pairing QR. Copies its wire types |
 | `MeshWatchWidgets/` | 3 | ~200 | iOS Live Activity: Lock Screen, Dynamic Island, Smart Stack |
 | `WatchWidgets/` | 1 | ~100 | Watch complication reading the shared App Group glance |
@@ -25,7 +25,7 @@ A file's purpose is its own first comment line; a missing one is a defect in the
 | `install/payload/rmux-bridge/` | 4 | ~1,000 | Second daemon on :7820 serving the phone's xterm.js terminal |
 | `install/` | 3 | ~1,000 | The installer the one-liner fetches; runs on macOS and Linux |
 | `web/` | 4 | ~1,300 | Landing page (mesh.lesearch.ai) and the privacy page |
-| `scripts/` | 130 | ~12,700 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
+| `scripts/` | 131 | ~12,900 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
 
 Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `Shared/MeshClient.swift`, `install/payload/meshd/server.ts`, `install/payload/meshd/auth.ts`, `install/payload/meshd/pair.ts`, `project.yml`.
 
@@ -88,7 +88,7 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | file | size | purpose | checks |
 |---|---|---|---|
 | `MeshWatchApp.swift` | S | the watch app's entry point and root scene | — |
-| `RemoteView.swift` | XL | Drive the Mac from the wrist: screen preview + trackpad + crown scroll + keys | check-drag-lock-release, check-inspect-crop, check-mesh-input, check-watch-terminal-wiring |
+| `RemoteView.swift` | XL | Drive the Mac from the wrist: screen preview + trackpad + crown scroll + keys | check-drag-lock-release, check-inspect-crop, check-mesh-input, check-remote-layout, check-watch-terminal-wiring |
 | `WatchLink.swift` | S | Thin WCSession wrapper for the watch | check-relay-receiver, check-watch-terminal-wiring |
 | `WatchLinks.swift` | S | Finding the link an agent just printed, so the wrist can push it to the Mac | — |
 | `WatchMeshStore.swift` | L | The daemon labels unknown agent commands by basename, so anything not a plain shell/runtime can understand "continue" | check-inspect-crop, check-watch-scrollback, check-watch-terminal-wiring |
