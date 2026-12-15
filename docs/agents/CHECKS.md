@@ -95,6 +95,7 @@
 | `check-relay-ack.swift` | The watch → phone relay used to say "delivered" for every command the phone accepted, including the ones the… |
 | `check-relay-receiver.sh` | Structural check: the relay receiver delegate, failure-reason wiring, and honest ack guards |
 | `check-remote-agent-loop.sh` | start a session on ANOTHER machine, see its events, type into it, kill it |
+| `check-remote-layout.sh` | Check the watch Control screen's height budget, touch targets and accessibility wiring |
 | `check-remote-screen-gestures.sh` | The phone's remote-screen surface, checked against the two things it talks to: the host input backends, and… |
 | `check-risk.swift` | Continue" on a watch sends Return, and Return takes whichever option the agent has highlighted |
 | `check-roundtrip.sh` | The notification round-trip: an event an agent hook posts must carry a session name the reply route can… |
