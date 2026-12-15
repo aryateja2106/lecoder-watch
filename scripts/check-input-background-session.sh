@@ -36,7 +36,7 @@ SWIFT
 /usr/bin/swiftc -o "$TMP/cursor" "$TMP/cursor.swift"
 at() { printf '%s\n' "$1" | "$TMP/mesh-input"; sleep 0.3; "$TMP/cursor"; }
 first="$(at '{"t":"moveTo","x":0.25,"y":0.25}')"
-second="$(at '{"t":"moveTo","x":0.75,"y":0.75}')"
+second="$(at '{"t":"moveTo","x":0.777,"y":0.457}')"
 if [ "$first" = "$second" ]; then
   echo "FAIL: the cursor did not follow — stayed at $first"
   exit 1
@@ -45,7 +45,7 @@ fi
 # before the move, and the cursor must still be there afterwards: both went wrong once.
 # Middle button, on a locked screen nobody is looking at.
 at '{"t":"moveTo","x":0.25,"y":0.25}' >/dev/null
-batch="$(at '{"t":"moveTo","x":0.75,"y":0.75}
+batch="$(at '{"t":"moveTo","x":0.777,"y":0.457}
 {"t":"click","button":"middle"}')"
 if [ "$batch" != "$second" ]; then
   echo "FAIL: after move + click the cursor was at $batch, expected $second — taps would miss"
