@@ -22,6 +22,19 @@ start_cmux_bridge() {
     return 0
   fi
 
+  local bun_bin
+  if ! bun_bin="$(command -v bun)" || [[ ! -f "$bun_bin" || ! -x "$bun_bin" ]]; then
+    for bun_bin in "$HOME/.bun/bin/bun" /opt/homebrew/bin/bun /usr/local/bin/bun; do
+      [[ -f "$bun_bin" && -x "$bun_bin" ]] && break
+    done
+    if [[ ! -f "$bun_bin" || ! -x "$bun_bin" ]]; then
+      print -r -- 'cmux-bridge: Bun not found (searched PATH, $HOME/.bun/bin/bun, /opt/homebrew/bin/bun, /usr/local/bin/bun)' >> "$log"
+      return 1
+    fi
+  fi
+  bun_bin="${bun_bin:a}"
+  local bridge_path="/Applications/cmux.app/Contents/Resources/bin:$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+
   # Something holds the port but is not answering: either still booting, or wedged.
   # Shooting it immediately lets a burst of shells kill a bridge that is merely starting;
   # never shooting it leaves a wedged one there forever — an unconditional early return
@@ -41,7 +54,7 @@ start_cmux_bridge() {
   # user's running meshd. Only the process actually holding the port may be replaced.
   lsof -ti "tcp:${port}" -sTCP:LISTEN | xargs kill -9 2>/dev/null || true
   nohup launchctl asuser "$(id -u)" /bin/zsh -lc \
-    "cd '$mesh_home/meshd' && PATH='/Applications/cmux.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/bin:/bin' CMUX_PORT='$cmux_port' exec /opt/homebrew/bin/bun run cmux-bridge.ts >>'$log' 2>&1" \
+    "cd '$mesh_home/meshd' && PATH=${(q)bridge_path} CMUX_PORT='$cmux_port' exec ${(q)bun_bin} run cmux-bridge.ts >>'$log' 2>&1" \
     >/dev/null 2>&1 &
   # Detach, or zsh prints "[4] 2109" at the prompt and "[4] + killed ..." later —
   # job-control noise in the user's terminal for a daemon they did not launch.

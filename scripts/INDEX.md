@@ -25,6 +25,7 @@
 | `check-bridge-kill-scope.sh` | S | nothing shipped in the payload may enumerate processes by port without restricting to the LISTENING one |
 | `check-chat-search.sh` | M | Chat search (meshd chats.ts) finds a past conversation by what was said in it, on this machine and every peer, and plans how to start it… |
 | `check-clean-install.sh` | S | the published app installs and launches on a device that has never seen it: a brand-new simulator is created, `mesh apps install … --sim`… |
+| `check-cmux-bridge-bun.sh` | S | Check that the cmux bridge launches Bun from the installer directory or the shell's PATH |
 | `check-codemap.sh` | S | the committed codebase map matches the tree, and every code file says what it is |
 | `check-codex-state.sh` | S | the rollout reader, against fixtures that encode the exact traps measured on a real stalled session (2026-08-27, "Polish LeSearch.ai… |
 | `check-connection-phase.swift` | S | The watch reaches the mesh through the phone, and WCSession drops isReachable to false every few seconds when the phone app suspends |
