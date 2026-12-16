@@ -243,8 +243,7 @@ async function rmuxSessions(): Promise<any[]> {
     // One pass over this session's panes: agent type + all pane pids. The agent is
     // found in the process tree of any pane (see agentFromTree); the pane command
     // name is only the fallback.
-    const panesOut = await sh(`${MUX} list-panes -s -t ${shq(name)} -F '#{pane_pid}|#{pane_current_command}' 2>/dev/null`);
-    const paneRows = panesOut.trim().split("\n").filter(Boolean).map((l) => l.split("|"));
+    const paneRows = ((await sessionPanes(name, "#{pane_pid}|#{pane_current_command}")) ?? []).map((l) => l.split("|"));
     const panePids = paneRows.map((p) => num(p[0])).filter((n) => n > 0);
     const found = panePids.map((pid) => agentFromTree(pid, cmds)).find(Boolean);
     const agentType = found ? agentLabel(found) : paneRows[0]?.[1] ? mapAgent(paneRows[0][1]) : undefined;
@@ -552,10 +551,9 @@ async function cmuxSend(name: string, text?: string, key?: string): Promise<{ ok
 async function agentPanes(name: string) {
   if (isHerdrAgent(name)) return herdrPanes(name);
   if (isCmuxAgent(name)) return cmuxPanes(name);
-  const has = await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`);
-  if (!has.trim().endsWith("0")) return null;
-  const out = await sh(`${MUX} list-panes -s -t ${shq(name)} -F '#{window_index}.#{pane_index}|#{pane_id}|#{pane_current_command}|#{pane_active}|#{window_name}|#{pane_current_path}' 2>/dev/null`);
-  const panes = out.trim().split("\n").filter(Boolean).map((line) => {
+  const rows = await sessionPanes(name, "#{window_index}.#{pane_index}|#{pane_id}|#{pane_current_command}|#{pane_active}|#{window_name}|#{pane_current_path}");
+  if (!rows) return null;
+  const panes = rows.map((line) => {
     const f = line.split("|");
     const [windowIndex, paneIndex] = (f[0] ?? "").split(".");
     return {
@@ -617,9 +615,8 @@ async function agentOutputRaw(name: string, lines: number, pane?: string, join =
     // cmux read-screen has no join concept; plain still applies.
     return plain && res ? { ...res, lines: res.lines.map(plainLine) } : res;
   }
-  const has = await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`);
-  if (!has.trim().endsWith("0")) return null;
-  const target = pane ? shq(pane) : shq(name);
+  const target = await sessionTarget(name, pane);
+  if (!target) return null;
   const joinFlag = join && (await muxSupportsJoin()) ? " -J" : "";
   // `ansi` also asks for history: the phone's terminal repaints from this on daemons
   // without the pty stream, and with only the visible screen it could never scroll back.
@@ -631,20 +628,43 @@ async function agentOutputRaw(name: string, lines: number, pane?: string, join =
   const cur = (await sh(`${MUX} display-message -p -t ${target} '#{cursor_x} #{cursor_y} #{pane_width} #{pane_height}' 2>/dev/null`)).trim().split(" ").map(Number);
   return { name, lines: arr.slice(-lines), cursor: cur.length === 4 && cur.every(Number.isFinite) ? { x: cur[0], y: cur[1], cols: cur[2], rows: cur[3] } : undefined };
 }
-/// `has-session -t web` also answers yes for a session called "web2"; this does not.
+// A bare name handed to the mux as a target is a guess: "web" also finds "web2" once "web"
+// is gone, "0" finds window 0 of some other session, and "foo.bar" reads as window foo, pane
+// bar. These three find exactly the session that was named, or nothing.
 async function sessionExists(name: string): Promise<boolean> {
-  return (await sh(`${MUX} list-sessions -F '#{session_name}' 2>/dev/null`)).split("\n").includes(name);
+  const names = await sh(`${MUX} list-sessions -F '#{session_name}' 2>/dev/null`);
+  if (names.trim()) return names.split("\n").includes(name);
+  return (await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`)).trim().endsWith("0");
+}
+/// One line per pane of that session, in `format`; null when there is no such session.
+async function sessionPanes(name: string, format: string): Promise<string[] | null> {
+  const all = await sh(`${MUX} list-panes -a -F '#{session_name}|${format}' 2>/dev/null`);
+  const rows = all.split("\n").filter((l) => l.startsWith(`${name}|`)).map((l) => l.slice(name.length + 1));
+  if (rows.length) return rows;
+  if (!(await sessionExists(name))) return null;
+  // The session is there but -a did not list it: a mux that does not know the flag.
+  return (await sh(`${MUX} list-panes -s -t ${shq(name)} -F '${format}' 2>/dev/null`)).split("\n").filter(Boolean);
+}
+/// What to pass to -t for that session: the pane asked for, else its active pane.
+async function exactTarget(name: string, pane?: string): Promise<string | null> {
+  const rows = await sessionPanes(name, "#{pane_id}|#{window_active}|#{pane_active}");
+  if (!rows) return null;
+  return pane || rows.find((r) => r.endsWith("|1|1"))?.split("|")[0] || name;
+}
+/// The same, quoted for a shell line.
+async function sessionTarget(name: string, pane?: string): Promise<string | null> {
+  const target = await exactTarget(name, pane);
+  return target && shq(target);
 }
 const INFRA = new Set(["meshd", "rmux-bridge"]); // never killable over the wire
 async function agentKill(name: string): Promise<{ ok: boolean; error?: string }> {
   if (isHerdrAgent(name)) return { ok: false, error: "herdr panes cannot be closed from meshd" };
   if (isCmuxAgent(name)) return { ok: false, error: "cmux sessions cannot be killed from meshd" };
   if (INFRA.has(name)) return { ok: false, error: "infra session is protected" };
-  if (!(await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`)).trim().endsWith("0")) {
-    return { ok: false, error: "no such session" };
-  }
-  await sh(`${MUX} kill-session -t ${shq(name)}`);
-  return { ok: true };
+  if (!(await sessionExists(name))) return { ok: false, error: "no such session" };
+  // The colon says "this is a session" for a name with a dot in it.
+  const r = await shChecked(`${MUX} kill-session -t ${shq(name.includes(".") ? `${name}:` : name)}`);
+  return r.code === 0 ? { ok: true } : { ok: false, error: `kill-session failed: ${r.err || r.code}` };
 }
 async function agentKillPane(name: string, paneId: string): Promise<{ ok: boolean; error?: string }> {
   if (isHerdrAgent(name)) return { ok: false, error: "herdr panes cannot be closed from meshd" };
@@ -652,31 +672,30 @@ async function agentKillPane(name: string, paneId: string): Promise<{ ok: boolea
   if (INFRA.has(name)) return { ok: false, error: "infra session is protected" };
   // Pane ids are server-wide: a stale one, or one read from another session, closed
   // whatever pane holds it now — meshd's own included, past the INFRA guard above.
-  if (!(await sessionExists(name))) return { ok: false, error: "no such session" };
-  const owned = await sh(`${MUX} list-panes -s -t ${shq(name)} -F '#{pane_id}' 2>/dev/null`);
-  if (!owned.split("\n").includes(paneId)) return { ok: false, error: `no pane ${paneId} in ${name}` };
+  const owned = await sessionPanes(name, "#{pane_id}");
+  if (!owned) return { ok: false, error: "no such session" };
+  if (!owned.includes(paneId)) return { ok: false, error: `no pane ${paneId} in ${name}` };
   const r = await shChecked(`${MUX} kill-pane -t ${shq(paneId)}`);
   return r.code === 0 ? { ok: true } : { ok: false, error: `kill-pane failed: ${r.err || r.code}` };
 }
 async function agentNewPane(name: string, dir?: string, cwd?: string): Promise<{ ok: boolean; error?: string }> {
   if (isHerdrAgent(name)) return { ok: false, error: "herdr panes do not support splitting via meshd" };
   if (isCmuxAgent(name)) return { ok: false, error: "cmux sessions do not support new panes via meshd" };
-  if (!(await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`)).trim().endsWith("0")) {
-    return { ok: false, error: "no such session" };
-  }
+  const target = await sessionTarget(name);
+  if (!target) return { ok: false, error: "no such session" };
   const flag = dir === "h" ? "-h" : dir === "v" ? "-v" : "";
   // Splitting by session name alone lands the new pane in the mux server's own
   // working directory, not the project the session is sitting in. Ask the active
   // pane where it is and start there, unless the caller named a directory.
   let start = cwd?.trim();
   if (!start) {
-    start = (await sh(`${MUX} display -p -t ${shq(name)} '#{pane_current_path}' 2>/dev/null`)).trim();
+    start = (await sh(`${MUX} display -p -t ${target} '#{pane_current_path}' 2>/dev/null`)).trim();
   }
   const at = start ? `-c ${shq(start)} ` : "";
-  let r = await shChecked(`${MUX} split-window ${flag} ${at}-t ${shq(name)}`);
+  let r = await shChecked(`${MUX} split-window ${flag} ${at}-t ${target}`);
   if (r.code !== 0 && at) {
     // An unreadable or vanished directory should not cost the user their pane.
-    r = await shChecked(`${MUX} split-window ${flag} -t ${shq(name)}`);
+    r = await shChecked(`${MUX} split-window ${flag} -t ${target}`);
   }
   return r.code === 0 ? { ok: true } : { ok: false, error: `split-window failed: ${r.err || r.code}` };
 }
@@ -727,11 +746,8 @@ async function agentSend(name: string, text?: string, key?: string, pane?: strin
   // send-keys to a name the mux cannot resolve fails on stderr we discard, so
   // without this check the route answered ok:true for a reply that went nowhere —
   // the silent half of the dead-reply-button defect.
-  if (!(await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`)).trim().endsWith("0")) {
-    return { ok: false, error: "session not addressable" };
-  }
-
-  const target = pane ? shq(pane) : shq(name);
+  const target = await sessionTarget(name, pane);
+  if (!target) return { ok: false, error: "session not addressable" };
   if (hasText) {
     let delivered = false;
     // paste:true and a newline in the text: send-keys types the newlines, and a TUI
@@ -771,7 +787,7 @@ async function agentSend(name: string, text?: string, key?: string, pane?: strin
     const r = await shChecked(`${MUX} send-keys -t ${target} ${sendKey}`).catch(() => ({ code: 1, out: "", err: "" }));
     if (r.code !== 0) {
       if (!pane) return { ok: false, error: `send-keys failed: ${r.err.trim() || r.code}` };
-      const again = await shChecked(`${MUX} send-keys -t ${shq(name)} ${sendKey}`).catch(() => ({ code: 1, out: "", err: "" }));
+      const again = await shChecked(`${MUX} send-keys -t ${(await sessionTarget(name)) ?? target} ${sendKey}`).catch(() => ({ code: 1, out: "", err: "" }));
       if (again.code !== 0) return { ok: false, error: `send-keys failed: ${again.err.trim() || again.code}` };
     }
   }
@@ -942,7 +958,9 @@ async function paneCwd(name: string): Promise<string | null> {
     const cwd = (await herdrRow(name))?.cwd;
     return typeof cwd === "string" && cwd.startsWith("/") ? cwd : null;
   }
-  const out = (await sh(`${MUX} display -p -t ${shq(name)} '#{pane_current_path}' 2>/dev/null`)).trim();
+  const target = await sessionTarget(name);
+  if (!target) return null;
+  const out = (await sh(`${MUX} display -p -t ${target} '#{pane_current_path}' 2>/dev/null`)).trim();
   return out.startsWith("/") ? out : null;
 }
 async function paneAgentType(name: string): Promise<string | undefined> {
@@ -995,9 +1013,8 @@ async function cmdTable(): Promise<Map<number, { ppid: number; cmd: string }>> {
 /// null for sessions the daemon cannot enumerate this way (herdr, cmux).
 async function paneAgents(name: string): Promise<{ id: string; active: boolean; agent?: string }[] | null> {
   if (isCmuxAgent(name) || isHerdrAgent(name)) return null;
-  const out = await sh(`${MUX} list-panes -s -t ${shq(name)} -F '#{pane_id}|#{pane_pid}|#{pane_active}|#{pane_current_command}' 2>/dev/null`);
-  const rows = out.split("\n").filter(Boolean).map((l) => l.split("|"));
-  if (!rows.length) return null;
+  const rows = (await sessionPanes(name, "#{pane_id}|#{pane_pid}|#{pane_active}|#{pane_current_command}"))?.map((l) => l.split("|"));
+  if (!rows?.length) return null;
   const table = await cmdTable();
   return rows.map((r) => {
     const byName = mapAgent(r[3] ?? "");
@@ -1375,7 +1392,7 @@ Bun.serve({
     }
     try {
       // A terminal emulator's byte stream: the session attached in a pty over a WebSocket.
-      const pty = await handlePtyUpgrade(req, url, server, { mux: MUX, shq });
+      const pty = await handlePtyUpgrade(req, url, server, exactTarget);
       if (pty !== null) return pty;
       // Lossless version history of this machine's agent transcripts.
       const sessions = await handleSessions(req, url, server);
@@ -1519,7 +1536,9 @@ Bun.serve({
         const b = (await req.json().catch(() => ({}))) as any;
         const name = sanitize(b.name ?? "");
         if (!name) return json({ error: "name required" }, 400);
-        if ((await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`)).trim().endsWith("0")) return json({ error: "exists" }, 409);
+        // The name as the mux keeps it: older tmux stores a "." as "_".
+        const stored = async () => (await sessionExists(name)) ? name : (await sessionExists(name.replace(/\./g, "_"))) ? name.replace(/\./g, "_") : null;
+        if (await stored()) return json({ error: "exists" }, 409);
         // Optional cols/rows so a wrist-created session can be 60×30 instead of the
         // detached default 80×24 that wraps four times on a watch. Only sessions the
         // app itself creates are sized — nothing here ever resizes a session a person
@@ -1538,26 +1557,26 @@ Bun.serve({
           ? `env FX_PERMISSION_MODE=ask ${b.cmd}`
           : b.cmd;
         const tail = cmdText ? shq(cmdText) : "";
-        let made: { err: string };
+        let made: { err: string; code: number };
         if (size) {
           // rmux's -x/-y support is unverified: try sized, and if the session never
           // appeared, create it plain and ask resize-window afterwards — whose own
           // failure is tolerated. A session always beats an exactly-sized nothing.
           made = await shChecked(`${MUX} ${base}${size}${tail}`);
-          if (!(await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`)).trim().endsWith("0")) {
+          if (!(await stored())) {
             made = await shChecked(`${MUX} ${base}${tail}`);
-            await sh(`${MUX} resize-window ${size}-t ${shq(name)} 2>/dev/null`);
+            const plain = await sessionTarget(name);
+            if (plain) await sh(`${MUX} resize-window ${size}-t ${plain} 2>/dev/null`);
           }
         } else {
           made = await shChecked(`${MUX} ${base}${tail}`);
         }
         // The mux exits 0 for a command that cannot start and drops the session a moment
         // later, so only the session still being there says it was created.
-        // (Older tmux stores a "." in the name as "_".)
-        const started = async () => (await sessionExists(name)) || (await sessionExists(name.replace(/\./g, "_")));
         const born = Date.now();
-        while (cmdText && Date.now() - born < 400 && (await started())) await Bun.sleep(50);
-        if (!(await started())) {
+        while (cmdText && Date.now() - born < 400 && (await stored())) await Bun.sleep(50);
+        const live = await stored();
+        if (made.code !== 0 || !live) {
           return json({ ok: false, error: made.err ? `could not start ${name}: ${made.err}` : `${name} closed as soon as it started — check the command` }, 400);
         }
         if (b.initialText) {
@@ -1569,14 +1588,14 @@ Bun.serve({
           // instead of a keystroke typed into a pane with no reader.
           const deadline = born + 1200;
           while (Date.now() < deadline) {
-            const screen = await sh(`${MUX} capture-pane -p -t ${shq(name)} 2>/dev/null`);
+            const screen = await sh(`${MUX} capture-pane -p -t ${(await sessionTarget(live)) ?? shq(live)} 2>/dev/null`);
             if (screen.trim().length > 0) break;
             await new Promise((r) => setTimeout(r, 50));
           }
-          const sent = await agentSend(name, String(b.initialText));
+          const sent = await agentSend(live, String(b.initialText));
           if (!sent.ok) return json({ ok: false, error: `${name} started, but its first text did not arrive: ${sent.error}` }, 400);
         }
-        return json({ ok: true, name });
+        return json({ ok: true, name: live });
       }
     } catch (e: any) {
       return json({ error: String(e?.message ?? e) }, 500);

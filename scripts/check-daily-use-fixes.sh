@@ -124,6 +124,33 @@ call POST /agents/tiny/panes '{"dir":"v"}'; refused "#91 a split with no room"
 call POST /agents/keep/panes '{"dir":"v","cwd":"/no/such/dir"}'; worked "#91 a normal split"
 [ "$(panes keep)" = 2 ] || bad "#91 the normal split added no pane"
 
+# #82 #83 #90 — only the session that was named: not a window index, a prefix, or "window.pane"
+mux new-session -d -s 0 "exec cat"; mux new-session -d -s web2 "exec cat"; mux new-session -d -s old.name "exec cat"
+ZERO="$(mux list-panes -a -F '#{session_name} #{pane_id}' | sed -n 's/^0 //p')"
+call GET /agents/0/panes
+[ "$(grep -o '"paneId":"[^"]*"' "$TMP/body")" = "\"paneId\":\"$ZERO\"" ] || bad "#82 a session called 0 lists other panes: $(cat "$TMP/body")"
+call DELETE "/agents/0/panes/$(esc "$INFRA")"; refused "#82 meshd's pane through a session called 0"
+alive meshd || bad "#82 a session called 0 closed the protected session"
+call POST /agents/web/send '{"text":"wrong-session"}'; refused "#83 a closed session whose name starts another's"
+call GET /agents/web/output; refused "#83 reading it"
+call GET /agents/web/pty; [ "$CODE" = 404 ] || bad "#83 a terminal opens on another session: $CODE"
+call GET /agents/web2/pty; [ "$CODE" = 426 ] || bad "#83 a terminal does not open on a live session: $CODE"
+call DELETE /agents/web; refused "#83 closing it"
+alive web2 || bad "#83 closing a gone session closed another"
+call POST /agents/0/send '{"text":"for-zero"}'; worked "#83 a session called 0"
+sleep 0.3
+mux capture-pane -p -t "$ZERO" | grep -q for-zero || bad "#83 text for the session called 0 went elsewhere"
+mux list-panes -a -F '#{session_name} #{pane_id}' | while read -r s p; do
+  if mux capture-pane -p -t "$p" | grep -q wrong-session; then echo "$s"; fi
+done > "$TMP/wrong"
+[ ! -s "$TMP/wrong" ] || bad "#83 text for a closed session was typed into $(cat "$TMP/wrong")"
+call POST /agents/new '{"name":"old.name","cmd":"exec cat"}'; [ "$CODE" = 409 ] || bad "#90 an existing dotted name answered $CODE"
+call POST /agents/new '{"name":"new.name","cmd":"exec cat","initialText":"dotted-words"}'; worked "#90 a first text to a dotted name"
+sleep 0.3
+call GET /agents/new.name/output; grep -q dotted-words "$TMP/body" || bad "#90 the dotted session has no first text: $(cat "$TMP/body")"
+call DELETE /agents/new.name; worked "#82 closing a dotted name"
+alive new.name && bad "#82 the dotted session is still there"
+
 # ---------- the apps ----------
 mkdir -p "$TMP/home/C++ & R=D #1" "$TMP/home/C"
 echo inside > "$TMP/home/C++ & R=D #1/note.txt"

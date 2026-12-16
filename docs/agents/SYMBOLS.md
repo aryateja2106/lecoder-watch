@@ -252,7 +252,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | handleHandoff | function | install/payload/meshd/handoff.ts:274 |
 | handleInput | function | install/payload/meshd/input.ts:471 |
 | handlePair | function | install/payload/meshd/pair.ts:93 |
-| handlePtyUpgrade | function | install/payload/meshd/pty.ts:44 |
+| handlePtyUpgrade | function | install/payload/meshd/pty.ts:47 |
 | handlePush | function | install/payload/meshd/push.ts:437 |
 | handleSessions | function | install/payload/meshd/sessions.ts:422 |
 | handoff | function | install/payload/meshd/handoff.ts:215 |
@@ -479,7 +479,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | ProcInfo | struct | Shared/Models.swift:270 |
 | PtyClient | class | Shared/PtyClient.swift:10 |
 | PtyOpts | type | install/payload/meshd/pty.ts:23 |
-| ptyWebSocket | function | install/payload/meshd/pty.ts:65 |
+| ptyWebSocket | function | install/payload/meshd/pty.ts:71 |
 | pushAlert | function | install/payload/meshd/push.ts:280 |
 | PushDelegate | class | iOS/MeshRelayApp.swift:6 |
 | pushInstall | function | install/payload/meshd/push.ts:300 |

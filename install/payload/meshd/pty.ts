@@ -26,6 +26,8 @@ const argv = (opts: PtyOpts) => opts.mux.trim().split(/\s+/);
 type Conn = {
   name: string;
   pane?: string;
+  /// The pane asked for, or the session's active one.
+  target: string;
   cols: number;
   rows: number;
   /// Lines of scrollback replayed before the attach (0 = none).
@@ -41,16 +43,20 @@ function clamp(n: number, lo: number, hi: number, dflt: number) {
 
 /// Upgrade the request, or answer why not. Auth has already passed in server.ts. Returns
 /// `undefined` when the socket was taken over (Bun's contract for a completed upgrade).
-export async function handlePtyUpgrade(req: Request, url: URL, server: any, opts: PtyOpts): Promise<Response | undefined | null> {
+/// `find` turns a session name (and pane) into an exact mux target, or null when it is gone.
+export async function handlePtyUpgrade(req: Request, url: URL, server: any,
+  find: (name: string, pane?: string) => Promise<string | null>): Promise<Response | undefined | null> {
   const m = url.pathname.match(/^\/agents\/([^/]+)\/pty$/);
   if (!m || req.method !== "GET") return null;
   const name = decodeURIComponent(m[1]);
   if (name.includes(":")) return Response.json({ error: "only tmux/rmux sessions attach" }, { status: 400 });
-  const has = Bun.spawnSync([...argv(opts), "has-session", "-t", name]);
-  if (has.exitCode !== 0) return Response.json({ error: "no such session" }, { status: 404 });
+  const pane = url.searchParams.get("pane") ?? undefined;
+  const target = await find(name, pane);
+  if (!target) return Response.json({ error: "no such session" }, { status: 404 });
   const data: Conn = {
     name,
-    pane: url.searchParams.get("pane") ?? undefined,
+    pane,
+    target,
     cols: clamp(Number(url.searchParams.get("cols")), 20, 400, 80),
     rows: clamp(Number(url.searchParams.get("rows")), 5, 200, 24),
     history: clamp(Number(url.searchParams.get("history") ?? "2000"), 0, 20000, 2000),
@@ -88,8 +94,7 @@ export function ptyWebSocket(opts: PtyOpts) {
       // Scrollback first: the attach only redraws the visible screen, so the emulator would
       // have nothing above it. tmux's history (negative line numbers) goes down the socket
       // as plain lines before the attach paints over them; the phone scrolls up into it.
-      const target = c.pane ?? c.name;
-      const hist = Bun.spawnSync([...argv(opts), "capture-pane", "-p", "-e", "-J", "-S", `-${c.history}`, "-E", "-1", "-t", target]);
+      const hist = Bun.spawnSync([...argv(opts), "capture-pane", "-p", "-e", "-J", "-S", `-${c.history}`, "-E", "-1", "-t", c.target]);
       if (hist.exitCode === 0 && hist.stdout.length) {
         const lines = hist.stdout.toString().replace(/\n+$/, "");
         if (lines) ws.sendBinary(encoder.encode(lines.split("\n").join("\x1b[0m\r\n") + "\x1b[0m\r\n"));
@@ -100,7 +105,7 @@ export function ptyWebSocket(opts: PtyOpts) {
         Bun.spawnSync([...argv(opts), "select-pane", "-t", c.pane]);
       }
       try {
-        c.proc = Bun.spawn([...argv(opts), "attach-session", "-t", c.name], {
+        c.proc = Bun.spawn([...argv(opts), "attach-session", "-t", c.name.includes(".") ? `${c.name}:` : c.name], {
           terminal: term,
           env: { ...process.env, TERM: "xterm-256color", COLORTERM: "truecolor", LANG: process.env.LANG ?? "en_US.UTF-8" },
           onExit(_p: unknown, code: number | null) {
