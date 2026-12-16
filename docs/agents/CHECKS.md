@@ -114,6 +114,7 @@
 | `check-trackpad-clicks.swift` | Full-pad trackpad: single tap = left click, second tap inside the window = right click |
 | `check-trackpad-drag.sh` | The remote screen's trackpad turned every pointer move into a drag on a real phone, and no simulator run… |
 | `check-usage-alert-identity.sh` | The usage-alert dedup key must be exactly as fine-grained as the banner the user reads |
+| `check-usage-counters.sh` | the usage counters are anonymous and honest: only listed features from our own apps are counted, polls are… |
 | `check-voice-accumulate.sh` | VoiceSegments self-check: pure accumulation logic for streaming speech recognition (pause mid-sentence,… |
 | `check-watch-scrollback.swift` | Two properties of the watch terminal that cannot be checked by running it — a view is needed for that — but… |
 | `check-watch-smoke.sh` | the watch app must LAUNCH on a watch simulator, not merely compile |
@@ -138,3 +139,4 @@
 | `serve-installer.sh` | Serve the mesh installer over the tailnet so any machine installs with ONE curl |
 | `set-development-team.sh` | write your Apple DEVELOPMENT_TEAM id into project.yml so a local build signs (never commit the result) |
 | `sync-issues.sh` | create the backlog in .github/backlog.json as GitHub issues |
+| `usage-report.sh` | the owner's view of the anonymous heartbeats: active installs per week, how many came back, versions, which… |

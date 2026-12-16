@@ -122,17 +122,21 @@ footer a:hover{color:var(--ink)}
   <p>
     The <code>meshd</code> daemon you install separately on your machines may send one
     anonymized heartbeat per day: its version, its platform, its uptime in whole hours,
-    coarse feature counters (how many times a class of feature was used, as a number),
-    and a random install id.
+    coarse feature counters, and a random install id. The counters are numbers only: how many
+    agent alerts landed this week, on how many of the last seven days the phone, the watch
+    and each of nine features was used (answering an agent, starting a session, the terminal,
+    search, controlling the screen, files, power, opening a link, handing a task to
+    another agent), and how many of those actions failed.
     That is the whole list. It carries no commands, no keystrokes, no terminal or screen
-    content, no hostnames, and no identifier tied to you as a person — the install id is
+    content, no hostnames, no times of day, and no identifier tied to you as a person — the install id is
     a random string that tells us a daemon exists, not whose it is.
   </p>
   <p>
-    It exists so we can tell which versions and platforms are actually alive out there.
-    If you would rather it sent nothing at all, turn it off with
-    <code>MESHD_TELEMETRY=off</code> in the daemon's environment — the daemon works
-    identically either way. The apps themselves never send a heartbeat.
+    It exists so we can tell which versions are alive, which features people use and which
+    ones break.
+    If you would rather it sent nothing at all, run
+    <code>touch ~/.mesh/telemetry-off</code> on the machine, or install with
+    <code>MESHD_TELEMETRY=off</code>. The daemon works identically either way. The apps themselves never send a heartbeat.
   </p>
 
   <h2>The other exception: push notifications</h2>

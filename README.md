@@ -198,15 +198,18 @@ does not emit. Run it against a real daemon before believing it.
 
 The daemon sends one anonymized heartbeat per day: its version, its platform, its
 uptime in hours, coarse feature counters (how many hook events landed this week, by
-level, as numbers), and a random install id generated once on first send. That is the
+level; on how many of the last 7 days the phone, the watch and each of nine features was
+used, such as answering an agent or controlling the screen; how many app actions failed),
+and a random install id generated once on first send. Counters are only ever numbers. That is the
 whole list — no commands, no keystrokes, no terminal or screen content, no hostnames,
 no paths, and nothing that identifies you. The apps send us nothing on their own; the one
 thing that reaches us is a problem report you write and tap Send on.
 
-Turn it off with `MESHD_TELEMETRY=off` in the daemon's environment (set it when you
-run the installer and it is carried into the service). The daemon works identically
-either way. The sending code is one small file you can read:
-[`install/payload/meshd/telemetry.ts`](install/payload/meshd/telemetry.ts) — and the
+Turn it off at any time with `touch ~/.mesh/telemetry-off`, or run the installer with
+`MESHD_TELEMETRY=off`, which creates that file. It survives upgrades; delete the file to turn
+the heartbeat back on. The daemon works identically either way. The sending code is one small file you can read:
+[`install/payload/meshd/telemetry.ts`](install/payload/meshd/telemetry.ts), with the feature
+list in [`usage.ts`](install/payload/meshd/usage.ts) next to it — and the
 full promise lives at [the privacy page](https://mesh.lesearch.ai/privacy).
 
 ## Requirements

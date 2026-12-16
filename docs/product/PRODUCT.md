@@ -155,7 +155,8 @@ route line). That is the rule for adding anything.
 | `codex-state.ts` | Reads why Codex stopped and when its window resets. |
 | `cmux-bridge.ts` / `herdr.ts` | Multiplexer adapters. |
 | `wol.ts` | Wake-on-LAN. |
-| `telemetry.ts` | One anonymous heartbeat a day at most; `MESHD_TELEMETRY=off` silences it. |
+| `telemetry.ts` | One anonymous heartbeat a day at most; `~/.mesh/telemetry-off` or `MESHD_TELEMETRY=off` silences it. |
+| `usage.ts` | On how many of the last 7 days the phone, the watch and each of nine features was used, and how many actions failed: the heartbeat's counters. Numbers only, kept in `~/.mesh/usage.json`. |
 | `desktop.html` | The web console: capture plus input in a browser on the Mac itself. |
 
 ### 5.3 Helpers (`install/payload/bin/`)

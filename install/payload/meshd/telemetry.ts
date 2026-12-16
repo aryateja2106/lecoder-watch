@@ -2,18 +2,21 @@
 //
 // The entire payload: a random install id (generated once, tied to nothing),
 // the daemon version, process.platform, uptime in whole hours, and coarse
-// numeric counters (how many hook events landed this week, by level). No
+// numeric counters (how many hook events landed this week, by level; and on
+// how many of the last 7 days each feature in usage.ts was used). No
 // commands, no keystrokes, no terminal or screen content, no hostnames, no
 // paths, no strings derived from user content — counter keys come from a
 // fixed whitelist below, values are always numbers. This file and
 // web/privacy.html must always agree; change one, change the other.
 //
-// Opt out with MESHD_TELEMETRY=off (0 and false also count). The daemon works
+// Opt out with MESHD_TELEMETRY=off (0 and false also count) or `touch ~/.mesh/telemetry-off`,
+// which takes effect at once. The daemon works
 // identically either way. Failures are silent and cheap: one request, short
 // timeout, no retry — a heartbeat is never worth a slow or chatty daemon.
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { telemetryOff, usageCounters } from "./usage";
 
 // The anon key is public by design — it ships in every install, like a Firebase
 // app id. Row Level Security on telemetry_events gives the anon role INSERT and
@@ -35,11 +38,6 @@ const SEND_TIMEOUT_MS = 5000;
 // mesh-hook emits exactly these levels; anything unexpected is counted as
 // "other" rather than letting an arbitrary string become a payload key.
 const KNOWN_LEVELS = ["error", "warning", "info"] as const;
-
-function telemetryOff(): boolean {
-  const v = (process.env.MESHD_TELEMETRY ?? "").trim().toLowerCase();
-  return v === "off" || v === "0" || v === "false";
-}
 
 type TelemetryState = { installId: string; lastSentISO?: string };
 
@@ -95,7 +93,7 @@ async function sendHeartbeat(version: string): Promise<void> {
     platform: process.platform,
     daemon_version: version,
     uptime_hours: Math.round(process.uptime() / 3600),
-    counters: await eventCounters(),
+    counters: { ...(await eventCounters()), ...usageCounters() },
   };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), SEND_TIMEOUT_MS);
@@ -123,14 +121,10 @@ async function sendHeartbeat(version: string): Promise<void> {
 }
 
 export function initTelemetry(version: string): void {
-  if (telemetryOff()) {
-    console.log("telemetry: off (MESHD_TELEMETRY)");
-    return;
-  }
-  const tick = () => { sendHeartbeat(version).catch(() => {}); };
+  const tick = () => { if (!telemetryOff()) sendHeartbeat(version).catch(() => {}); };
   tick();
   const timer = setInterval(tick, CHECK_MS);
   // Never the reason the process stays alive.
   (timer as unknown as { unref?: () => void }).unref?.();
-  console.log("telemetry: one anonymized heartbeat/day (version, platform, coarse counters) — MESHD_TELEMETRY=off disables it");
+  console.log(telemetryOff() ? "telemetry: off" : "telemetry: one anonymized heartbeat/day (version, platform, coarse counters) — MESHD_TELEMETRY=off disables it");
 }
