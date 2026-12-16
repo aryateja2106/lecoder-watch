@@ -4,7 +4,7 @@
 # Prefer: return=minimal (the phone mints the id; anon can never read), attachments go to the
 # private bucket, the auto-attached facts (version, build, device, os, source) are all sent,
 # the attachment is opt-in (PhotosPicker), the report view never touches the Keychain, and
-# the account session lives in SecureStore, never UserDefaults.
+# there is no account: nothing is stored, and a session an older build left is deleted.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -27,10 +27,9 @@ done
 
 grep -q 'PhotosPicker' "$feedback" || fail "opt-in PhotosPicker missing"
 [ "$(grep -c 'SecureStore' "$feedback")" -eq 0 ] || fail "FeedbackView must not read SecureStore"
-grep -q 'SecureStore.save' "$cloud" || fail "cloud session is not saved through SecureStore"
-grep -q 'SecureStore.load' "$cloud" || fail "cloud session is not loaded through SecureStore"
-grep -q 'SecureStore.delete' "$cloud" || fail "cloud session is not deleted through SecureStore"
+if grep -qE 'SecureStore.(save|load)' "$cloud"; then fail "LeSearchCloud stores a session again; accounts were removed"; fi
+grep -q 'SecureStore.delete("cloud.session")' "$cloud" || fail "an old account session is not cleared"
 if grep -q 'UserDefaults' "$cloud"; then fail "LeSearchCloud must not use UserDefaults"; fi
 
 [ "$failed" -eq 0 ] || exit 1
-echo "check-feedback-cloud: OK — endpoints, metadata, opt-in attachment, and Keychain session storage"
+echo "check-feedback-cloud: OK — endpoints, metadata, opt-in attachment, and no stored session"

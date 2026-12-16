@@ -193,7 +193,9 @@ private struct MeshAppsScreen: View {
     @State private var apps: [MeshApp] = []
     @State private var loading = false
     @State private var loadError: String?
+    #if MESH_OWNER_BUILD
     @State private var installMessage: String?
+    #endif
 
     var body: some View {
         List {
@@ -203,17 +205,23 @@ private struct MeshAppsScreen: View {
                 ContentUnavailableView(
                     "No apps yet",
                     systemImage: "square.grid.2x2",
-                    description: Text("Ask an agent to build one — a native app or a web app — and it appears here.")
+                    description: Text("Ask an agent to build a web app and it appears here.")
                 )
             }
             ForEach(apps) { app in
+                #if MESH_OWNER_BUILD
                 MeshAppRow(app: app, host: machine.host, install: { await install(app) })
+                #else
+                MeshAppRow(app: app, host: machine.host)
+                #endif
             }
+            #if MESH_OWNER_BUILD
             if let installMessage {
                 Text(installMessage)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            #endif
         }
         .navigationTitle("Apps")
         .navigationBarTitleDisplayMode(.inline)
@@ -228,19 +236,21 @@ private struct MeshAppsScreen: View {
         loading = true
         defer { loading = false }
         do {
-            apps = try await store.client(for: machine).meshApps()
+            apps = MeshAppRow.listable(try await store.client(for: machine).meshApps())
             loadError = nil
         } catch {
             loadError = "Couldn't reach \(machine.host)."
         }
     }
 
+    #if MESH_OWNER_BUILD
     private func install(_ app: MeshApp) async -> Bool {
         installMessage = nil
         let result = await MeshAppRow.install(app, on: machine, via: store)
         installMessage = result.message
         return result.ok
     }
+    #endif
 }
 
 // MARK: - New session sheet
@@ -700,7 +710,10 @@ struct SessionPeekScreen: View {
                         }
                     }
                     Button { pushingControl = true } label: { Label("Control screen", systemImage: "cursorarrow.rays") }
-                    Button { pushingVNC = true } label: { Label("Watch screen (VNC)", systemImage: "display") }
+                    // A web page on the machine: the demo has none, and it must never dial out.
+                    if !machine.isDemo {
+                        Button { pushingVNC = true } label: { Label("Watch screen (VNC)", systemImage: "display") }
+                    }
                     Divider()
                     // Straight into this pane, as one bracketed paste where the daemon
                     // supports it: typed as keystrokes a TUI submits on every newline.

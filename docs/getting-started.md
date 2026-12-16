@@ -11,8 +11,8 @@ someone who has never seen the product; every command in it is copy-pasteable an
 screenshot is from the current build (0.8.0). If a step does not match what you see,
 that is a bug — [report it](#5-report-a-problem-and-get-a-reply) from the app.
 
-**No account is needed to start.** Pairing is a code your own machine prints; the only
-account in the product is optional and exists so we can answer a report (step 6).
+**There are no accounts.** Pairing is a code your own machine prints. No computer at hand?
+Tap **Try the demo computer** on the Machines tab: sample sessions, right on the phone.
 
 **You need:** an iPhone on iOS 26 or newer (an Apple Watch on watchOS 10+ is optional), a
 Mac or a Linux box where your agents run, and a network the phone can reach that machine
@@ -97,7 +97,7 @@ screen — open it for the trackpad, the machine's own keyboard (⌘⌥⌃⇧ on
 Super on Linux) and its launcher; the **Apps** tab lists apps your agents built and lets you
 install them; the bell in every tab is alerts, usage and the event log.
 
-![Apps your agents built, installable from the phone](product/shots/iphone-apps.png)
+![Web apps your agents built, opened from the phone](product/shots/iphone-apps.png)
 
 ## 5. Report a problem, and get a reply
 
@@ -114,18 +114,10 @@ copied. The app shows you a reference; that reference is on the issue.
 
 ![Settings → Report a problem](product/shots/iphone-report-a-problem.png)
 
-## 6. Account — optional, only so we can reply
-
-Settings → **Account** lets you create an account with an e-mail and a password so we
-can reply to your reports. It is used for nothing else: no login ever gates a machine,
-nothing above needed it, and you can sign out any time.
-
-![Settings, with the optional account](product/shots/iphone-settings.png)
-
 ## What to read next
 
 - [The product, feature by feature, with the code that implements each](product/README.md)
 - [Design system and component map](product/design-system.md)
 - [Privacy — exactly what leaves your devices, and when](https://lesearch.ai/privacy)
-- Guides inside the app (Settings → Guides): Developer Mode, Mac permissions, Linux
+- Guides inside the app (Settings → Guides): pairing, Mac permissions, Linux
   desktops, running an agent overnight.

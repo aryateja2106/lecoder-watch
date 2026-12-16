@@ -133,7 +133,10 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
 
     func evaluate(_ snapshot: MeshSnapshot, pinned: [PinnedLimitSession]) {
         evaluateReachability(snapshot.machines)
-        evaluateUsage(snapshot.usage, pinned: pinned)
+        // The demo computer's limits are sample numbers: shown, never alerted on.
+        if !snapshot.machines.allSatisfy({ $0.config?.isDemo == true }) {
+            evaluateUsage(snapshot.usage, pinned: pinned)
+        }
         // The push lane, retroactively: a banner APNs already delivered cannot be
         // stopped, but it can be taken down. Runs every poll so a lane switched off in
         // Settings stops accumulating within seconds instead of at the next launch.
@@ -703,6 +706,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         let action = info["action"] as? String
+        #if MESH_OWNER_BUILD
         // `mesh apps push <slug>`: the Mac built an app and serves it wirelessly. The
         // banner carries the itms-services link; iOS itself asks to install it. Works
         // from any network the phone can reach APNs and the manifest from — no cable,
@@ -712,6 +716,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
             completionHandler()
             return
         }
+        #endif
         let providerId = info["providerId"] as? String
         if let providerId,
            action == "limitReset" || action == "limitAvailable" {

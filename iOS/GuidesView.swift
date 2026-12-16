@@ -1,4 +1,4 @@
-// GuidesView.swift — the short how-tos a new owner needs: pairing, letting agents install apps on this phone and watch, granting a Mac, a Linux desktop, overnight agents.
+// GuidesView.swift — the short how-tos a new owner needs: pairing, granting a Mac, a Linux desktop, overnight agents.
 //
 // Static text on purpose. Every step here is something the app cannot do for the person —
 // a switch in iOS Settings, a permission dialog on the Mac, a command on the machine — so
@@ -14,15 +14,17 @@ struct Guide: Identifiable {
 }
 
 extension Guide {
-    static let all: [Guide] = [
-        Guide(id: "pair", title: "Pair a machine", symbol: "qrcode.viewfinder",
-              summary: "One command on the machine, one scan here.",
-              steps: [
-                "On the Mac or Linux box, run the install command from Machines → ＋ (it keeps an existing token).",
-                "Run `mesh pair` there. It prints a QR code and an eight-character code, good for ten minutes.",
-                "Scan the QR with the Camera app, or tap ＋ here and type the code. Pairing one machine adopts every machine it already knows.",
-                "Your watch picks the fleet up the next time its app opens.",
-              ]),
+    static var all: [Guide] {
+        #if MESH_OWNER_BUILD
+        return common + ownerBuild
+        #else
+        return common
+        #endif
+    }
+
+    #if MESH_OWNER_BUILD
+    /// Installing other apps exists only in owner builds, so its guides do too.
+    private static let ownerBuild: [Guide] = [
         Guide(id: "developer-mode", title: "Let agents install apps on this iPhone", symbol: "iphone.gen3.badge.play",
               summary: "Developer Mode once, then every native build installs from the Apps tab.",
               steps: [
@@ -37,6 +39,18 @@ extension Guide {
               steps: [
                 "Apple Watch: Settings → Privacy & Security → Developer Mode → on.",
                 "Build the iPhone app with its watch target; installing the iPhone build installs the watch app with it.",
+              ]),
+    ]
+    #endif
+
+    private static let common: [Guide] = [
+        Guide(id: "pair", title: "Pair a machine", symbol: "qrcode.viewfinder",
+              summary: "One command on the machine, one scan here.",
+              steps: [
+                "On the Mac or Linux box, run the install command from Machines → ＋ (it keeps an existing token).",
+                "Run `mesh pair` there. It prints a QR code and an eight-character code, good for ten minutes.",
+                "Scan the QR with the Camera app, or tap ＋ here and type the code. Pairing one machine adopts every machine it already knows.",
+                "Your watch picks the fleet up the next time its app opens.",
               ]),
         Guide(id: "mac-control", title: "Control a Mac from here", symbol: "macbook",
               summary: "Two permissions on the Mac, granted once.",

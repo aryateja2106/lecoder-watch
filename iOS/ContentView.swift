@@ -86,7 +86,7 @@ private struct AppsTab: View {
                     ContentUnavailableView {
                         Label("No machines yet", systemImage: "square.grid.2x2")
                     } description: {
-                        Text("Pair a machine on the Machines tab. Every app an agent builds there shows up here.")
+                        Text("Pair a machine on the Machines tab. The web apps your agents build there show up here.")
                     } actions: {
                         NavigationLink("Guides") { GuidesView() }.buttonStyle(.bordered)
                     }
@@ -304,7 +304,7 @@ private struct MachinesTab: View {
         NavigationStack {
             Group {
                 if store.machines.isEmpty {
-                    NoMachinesView { pairing = true }
+                    NoMachinesView(pair: { pairing = true }, demo: { store.addDemo() })
                 } else if !store.hasEverPolled && store.snapshot == nil {
                     firstPoll
                 } else {
@@ -1058,6 +1058,7 @@ private func machineSummary(_ machine: MachineSnapshot) -> String {
     guard machine.reachable else { return machine.error ?? "unreachable" }
     let version = machine.meshdVersion.map { "meshd \($0)" } ?? "meshd active"
     if machine.authError != nil { return "\(version) · token rejected — pair again" }
+    if machine.config?.isDemo == true { return "sample data on this iPhone" }
     let bridge = machine.bridgeReachable == true ? "bridge" : "no bridge"
     // An out-of-date daemon earns the last slot ahead of "hooks". The row used to read
     // "meshd 0.4.1 · no bridge · hooks" on a daemon missing seven capabilities, which
@@ -1230,9 +1231,8 @@ private struct SettingsTab: View {
     @ObservedObject private var notifications = NotificationManager.shared
     @State private var newCommand = ""
     @State private var pairing = false
-    @State private var cloudSession = LeSearchCloud.currentSession()
-    @State private var signingOut = false
     @FocusState private var newCommandFocused: Bool
+    private static let privacyPolicy = URL(string: "https://mesh.lesearch.ai/privacy")!
     /// Read from ActivityKit rather than from our own controller so the row states the
     /// system's answer, not our cache of it, and follows the same stream the controller
     /// does — a permission flipped in Settings updates this without a relaunch.
@@ -1309,31 +1309,13 @@ private struct SettingsTab: View {
                 Section("App") {
                     buildRow
                     NavigationLink { GuidesView() } label: {
-                        Label("Guides — pairing, Developer Mode, permissions", systemImage: "book")
+                        Label("Guides — pairing and permissions", systemImage: "book")
                     }
                     NavigationLink { FeedbackView() } label: {
                         Label("Report a problem", systemImage: "ladybug")
                     }
-                }
-                Section("Account") {
-                    if let cloudSession {
-                        LabeledContent("Signed in") { Text(cloudSession.email).foregroundStyle(.secondary) }
-                        Button("Sign out", role: .destructive) {
-                            Task {
-                                signingOut = true
-                                await LeSearchCloud.signOut()
-                                self.cloudSession = nil
-                                signingOut = false
-                            }
-                        }
-                        .disabled(signingOut)
-                    } else {
-                        NavigationLink { AccountView() } label: {
-                            Label("Sign in or create an account", systemImage: "person.crop.circle")
-                        }
-                        Text("Optional. Lets us reply to your reports.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                    Link(destination: Self.privacyPolicy) {
+                        Label("Privacy policy", systemImage: "hand.raised")
                     }
                 }
                 Section("Machines") {
@@ -1478,9 +1460,6 @@ private struct SettingsTab: View {
                 Button("Save") { store.save(); Task { await store.refresh() } }
             }
             .sheet(isPresented: $pairing) { PairMachineView().environmentObject(store) }
-            .onReceive(NotificationCenter.default.publisher(for: .cloudSessionChanged)) { _ in
-                cloudSession = LeSearchCloud.currentSession()
-            }
             // TabView keeps every tab mounted, so switching away from Settings never
             // tore this view down — with no @FocusState, nothing told a focused
             // TextField to resign, and the keyboard stayed parked over whatever tab
@@ -1697,7 +1676,7 @@ private struct ControlWebView: UIViewRepresentable {
             }
             guard ControlWebView.origin(of: url) == allowedOrigin else {
                 // Off the daemon: hand it to Safari, where no token of ours exists.
-                UIApplication.shared.open(url)
+                UIApplication.shared.openWebLink(url)
                 return decisionHandler(.cancel)
             }
             decisionHandler(.allow)

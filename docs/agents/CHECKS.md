@@ -31,6 +31,7 @@
 | `check-daemon-050.sh` | The 0.5.x daemon contract, end to end against a throwaway meshd: - push gate: an info event is stored for… |
 | `check-daemon-gaps.sh` | hold the "your agent is out of date" row to the three other files it makes claims about |
 | `check-daemon-gaps.swift` | the capability-gap logic behind the "your agent is out of date" row |
+| `check-demo-machine.sh` | the built-in demo computer answers every call the phone makes, through the real MeshClient, without touching… |
 | `check-docs-index.sh` | every doc is findable, and the index does not point at ghosts |
 | `check-drag-lock-release.sh` | the watch must never walk away holding the Mac's mouse button down |
 | `check-entitlements.sh` | the capabilities the code calls are the capabilities the build is entitled to |
@@ -106,6 +107,7 @@
 | `check-shell-quoting.swift` | shellQuotedArgument() single-quotes anything a shell would split or interpret, and leaves plain paths alone |
 | `check-shell-startup.sh` | The shell hook must never make opening a terminal slow |
 | `check-sim-fleet.sh` | the app runs on an iPhone, an iPad and a paired Watch simulator, and the Mac menu bar app launches — all four… |
+| `check-store-build.sh` | the App Store build cannot install other apps and has no accounts: with MESH_OWNER_BUILD blocks removed, no… |
 | `check-tmux-restart.sh` | the daemon can be restarted more than once |
 | `check-token-rotate.sh` | End-to-end proof of `mesh token rotate` against a throwaway MESH_HOME |
 | `check-trackpad-clicks.swift` | Full-pad trackpad: single tap = left click, second tap inside the window = right click |
@@ -124,6 +126,7 @@
 | `gate-build.sh` | the factory "build" gate (gates.sh full): the three apps compile for their simulators, the way CI builds them |
 | `gate-lint.sh` | the factory "lint" gate (gates.sh fast) |
 | `gate-types.sh` | the factory "types" gate (gates.sh fast): does the daemon typecheck, and do the shared models the phone, the… |
+| `install-owner-build.sh` | build the iPhone app WITH the owner-only features (installing apps your agents built) and put it on your own… |
 | `native-terminal-keys-test.swift` | TerminalKeyRouter turns emulator bytes into the keys meshd accepts |
 | `package-mesh-install.sh` | Package the mesh installer for hosting |
 | `product-shots.sh` | regenerate docs/product/shots/*.png from the current build: the iPhone screens through… |

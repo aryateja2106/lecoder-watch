@@ -5,7 +5,7 @@
 | entry | size | what it is |
 |---|---|---|
 | `brand/` | 3 files | web/brand/ — the brand board: logo, colours and type for LeSearch AI, served at lesearch.ai/brand |
-| `shots/` | 12 files | web/shots/ — the screenshots the landing page shows (phone, watch, Mac), captured from real builds |
+| `shots/` | 11 files | web/shots/ — the screenshots the landing page shows (phone, watch, Mac), captured from real builds |
 | `video/` | 3 files | web/video/ — two short looping clips on the landing page (the watch on a wrist, a Raspberry Pi desktop) |
 | `.gitignore` | S |  |
 | `AGENTS.md` | S | web/ — the public website at lesearch.ai: the landing page, the getting-started guide, the privacy promise and the brand board |

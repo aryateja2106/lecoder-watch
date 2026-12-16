@@ -72,11 +72,6 @@ final class ScreenshotTests: XCTestCase {
             report.tap(); sleep(2); shoot(app, "report-a-problem")
             app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
         }
-        let account = app.buttons["Sign in or create an account"].firstMatch
-        if account.waitForExistence(timeout: 3) {
-            account.tap(); sleep(2); shoot(app, "account")
-            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
-        }
         let guides = app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Guides'")).firstMatch
         if guides.waitForExistence(timeout: 3) {
             guides.tap(); sleep(2); shoot(app, "guides")

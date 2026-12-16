@@ -555,7 +555,7 @@ struct SwiftTermView: UIViewRepresentable {
         func scrolled(source: SwiftTerm.TerminalView, position: Double) {}
         func rangeChanged(source: SwiftTerm.TerminalView, startY: Int, endY: Int) {}
         func requestOpenLink(source: SwiftTerm.TerminalView, link: String, params: [String: String]) {
-            if let url = URL(string: link) { UIApplication.shared.open(url) }
+            if let url = URL(string: link) { UIApplication.shared.openWebLink(url) }
         }
         func clipboardCopy(source: SwiftTerm.TerminalView, content: Data) {
             UIPasteboard.general.string = String(decoding: content, as: UTF8.self)

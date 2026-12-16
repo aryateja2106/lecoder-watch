@@ -32,6 +32,7 @@
 | `check-daemon-050.sh` | M | The 0.5.x daemon contract, end to end against a throwaway meshd: - push gate: an info event is stored for pollers but never queued for APNs |
 | `check-daemon-gaps.sh` | S | hold the "your agent is out of date" row to the three other files it makes claims about |
 | `check-daemon-gaps.swift` | S | the capability-gap logic behind the "your agent is out of date" row |
+| `check-demo-machine.sh` | S | the built-in demo computer answers every call the phone makes, through the real MeshClient, without touching the network: health, sessions,… |
 | `check-docs-index.sh` | S | every doc is findable, and the index does not point at ghosts |
 | `check-drag-lock-release.sh` | S | the watch must never walk away holding the Mac's mouse button down |
 | `check-entitlements.sh` | S | the capabilities the code calls are the capabilities the build is entitled to |
@@ -107,6 +108,7 @@
 | `check-shell-quoting.swift` | S | shellQuotedArgument() single-quotes anything a shell would split or interpret, and leaves plain paths alone |
 | `check-shell-startup.sh` | S | The shell hook must never make opening a terminal slow |
 | `check-sim-fleet.sh` | S | the app runs on an iPhone, an iPad and a paired Watch simulator, and the Mac menu bar app launches — all four surfaces alive at once, with… |
+| `check-store-build.sh` | S | the App Store build cannot install other apps and has no accounts: with MESH_OWNER_BUILD blocks removed, no installer code, guide or text… |
 | `check-tmux-restart.sh` | S | the daemon can be restarted more than once |
 | `check-token-rotate.sh` | M | End-to-end proof of `mesh token rotate` against a throwaway MESH_HOME |
 | `check-trackpad-clicks.swift` | S | Full-pad trackpad: single tap = left click, second tap inside the window = right click |
@@ -126,6 +128,7 @@
 | `gate-build.sh` | S | the factory "build" gate (gates.sh full): the three apps compile for their simulators, the way CI builds them |
 | `gate-lint.sh` | S | the factory "lint" gate (gates.sh fast) |
 | `gate-types.sh` | S | the factory "types" gate (gates.sh fast): does the daemon typecheck, and do the shared models the phone, the watch and every self-check… |
+| `install-owner-build.sh` | S | build the iPhone app WITH the owner-only features (installing apps your agents built) and put it on your own connected iPhone |
 | `native-terminal-keys-test.swift` | S | TerminalKeyRouter turns emulator bytes into the keys meshd accepts |
 | `package-mesh-install.sh` | S | Package the mesh installer for hosting |
 | `product-shots.sh` | S | regenerate docs/product/shots/*.png from the current build: the iPhone screens through UITests/ScreenshotTests (real taps, real captures)… |

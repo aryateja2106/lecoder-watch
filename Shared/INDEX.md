@@ -9,6 +9,7 @@
 | `AgentNotifications.swift` | S | An agent that is blocked waiting for a human is the whole reason this app exists on a wrist |
 | `AlertGating.swift` | S | Decides whether a machine-reachability notification may fire |
 | `DaemonCapabilities.swift` | S | what this app asks of meshd, and what a user loses when the daemon on their machine is older than the app on their wrist |
+| `DemoMachine.swift` | M | the built-in demo computer: answers every MeshClient call on the phone itself with sample sessions, so a person (or App Review) can try the… |
 | `LimitHelpers.swift` | S | pure formatting of an agent's usage-limit status (available / near / hit) for the phone and the watch |
 | `MeshClient.swift` | L | Talks to a single machine's `meshd` over Tailscale |
 | `Models.swift` | XL | every wire type the phone, the watch and meshd agree on (Agent, AgentEvent, Machine, WatchCommand…) plus the pure logic derived from them,… |

@@ -9,6 +9,14 @@ each entry as you ship the slice, not at release time.
 
 ## [Unreleased]
 
+- **Try it without a computer.** "Try the demo computer" on the empty Machines tab opens a
+  sample Mac that lives on your iPhone: agents that ask questions, terminals, files and a
+  screen to control. It contacts nothing, and it leaves when you pair a real machine.
+- **No accounts, and a privacy page that says exactly what is sent.** The optional account is
+  gone and its saved sign-in is deleted from your iPhone. Settings links to the privacy policy.
+- **The App Store and TestFlight app no longer installs other apps.** Apple does not allow it.
+  Web apps still open from the Apps tab; `scripts/install-owner-build.sh` puts a version with
+  app installs on your own iPhone.
 - **Find any past agent conversation, and pick it up.** Search every Claude Code and Codex
   conversation on every machine by what was said in it — from the phone (Terminal → the
   magnifying glass), from the CLI (`mesh sessions search "voice input"`), or from an agent
