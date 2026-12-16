@@ -269,8 +269,8 @@ enum FeedbackBundle {
         if events {
             out += "\n## Recent events (newest first)\n\n"
             for e in store.events.suffix(50).reversed() {
-                out += "- \(e.createdISO) · \(e.level ?? "info") · \(e.title) · \(e.host ?? "?")/\(e.session ?? "?")\(e.replyable == false ? " · not replyable" : "")"
-                if let body = e.body, !body.isEmpty { out += " — \(redact(String(body.prefix(160))))" }
+                out += "- \(e.createdISO) · \(e.level ?? "info") · \(redact(e.title)) · \(e.host ?? "?")/\(e.session ?? "?")\(e.replyable == false ? " · not replyable" : "")"
+                if let body = e.body, !body.isEmpty { out += " — \(String(redact(body).prefix(160)))" }
                 out += "\n"
             }
         }
