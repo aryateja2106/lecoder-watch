@@ -9,6 +9,10 @@ each entry as you ship the slice, not at release time.
 
 ## [Unreleased]
 
+- **Anonymous usage counts you can read and switch off.** The daemon's one daily heartbeat now
+  also says on how many of the last seven days the phone, the watch and each of nine features
+  was used, and how many actions failed. Numbers only: no names, no content, no times.
+  `touch ~/.mesh/telemetry-off` stops it, and that choice now survives upgrades.
 - **Try it without a computer.** "Try the demo computer" on the empty Machines tab opens a
   sample Mac that lives on your iPhone: agents that ask questions, terminals, files and a
   screen to control. It contacts nothing, and it leaves when you pair a real machine.

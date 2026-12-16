@@ -32,4 +32,5 @@
 | `sessions.ts` | M | lossless version history for agent transcripts on this machine: every Claude Code and Codex session is snapshotted before compaction or… |
 | `telemetry.ts` | S | one anonymized heartbeat a day, and nothing else, ever |
 | `tsconfig.json` | S |  |
+| `usage.ts` | S | which parts of LeSearch get used from the phone and the watch, as "days out of the last 7", kept on this machine and added to the daily… |
 | `wol.ts` | S | Wake-on-LAN, so "power that machine back on" works from the wrist |

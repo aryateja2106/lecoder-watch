@@ -764,6 +764,23 @@ daemon_answering() {
   [ -n "$probe_code" ] && [ "$probe_code" != "000" ]
 }
 
+# The usage heartbeat's off switch is a file the running daemon looks at, so this works on a
+# daemon that needs no reinstall and survives every upgrade. MESHD_TELEMETRY=on takes it back.
+# An opt-out from before the file existed lives only in the service's environment: carry it over.
+telemetry_choice() {
+  case "${MESHD_TELEMETRY:-}" in
+    off|0|false) tc_off=1 ;;
+    "") tc_off=0
+      for tc_f in "$(launchd_plist meshd)" "$(systemd_unit meshd)" "$MESH_HOME/meshd.env"; do
+        [ -f "$tc_f" ] && grep -A1 'MESHD_TELEMETRY' "$tc_f" | grep -Eq "[>=\"'](off|0|false)([<\"' ]|$)" && tc_off=1
+      done
+      [ "$tc_off" = 1 ] || return 0 ;;
+    *) rm -f "$MESH_HOME/telemetry-off"; return 0 ;;
+  esac
+  mkdir -p "$MESH_HOME" && : > "$MESH_HOME/telemetry-off"
+}
+telemetry_choice
+
 INSTALLED_VERSION=$(tree_version "$MESH_HOME/meshd/server.ts")
 PAYLOAD_VERSION=$(tree_version "$PAYLOAD_DIR/meshd/server.ts")
 if [ -n "$INSTALLED_VERSION" ] && [ "$INSTALLED_VERSION" = "$PAYLOAD_VERSION" ] \
@@ -874,6 +891,10 @@ if want_component tools; then
 fi
 if [ "$OS_NAME" = "Darwin" ] && command -v cmux >/dev/null 2>&1 && want_component meshd; then
   printf 'cmux-bridge: source ~/.mesh/hooks/cmux-bridge.zsh (auto via ~/.zshrc in new terminals)\n'
+fi
+if want_component meshd; then
+  if [ -e "$MESH_HOME/telemetry-off" ]; then printf 'Usage heartbeat: off\n'
+  else printf 'Usage heartbeat: one anonymous message a day (version, platform, feature counts; no content, no names). Turn it off: touch %s/telemetry-off   Details: https://mesh.lesearch.ai/privacy\n' "$MESH_HOME"; fi
 fi
 printf 'Uninstall: sh install.sh --uninstall   (add --purge to remove the token + %s)\n' "$MESH_HOME"
 

@@ -8,18 +8,19 @@
 
 | method | path | auth | where |
 |---|---|---|---|
-| GET | `/a/*` | none | server.ts:1375 |
-| ANY | `/agents` | token | server.ts:1451 |
-| DELETE | `/agents/:x` | token | server.ts:1531 |
-| GET | `/agents/:x/chat` | token | server.ts:1501 |
+| GET | `/a/*` | none | server.ts:1376 |
+| ANY | `/agents` | token | server.ts:1452 |
+| DELETE | `/agents/:x` | token | server.ts:1532 |
+| GET | `/agents/:x/chat` | token | server.ts:1502 |
 | POST | `/agents/:x/handoff` | token | handoff.ts:287 |
-| GET | `/agents/:x/output` | token | server.ts:1508 |
-| GET | `/agents/:x/panes` | token | server.ts:1488 |
-| POST | `/agents/:x/panes` | token | server.ts:1492 |
-| DELETE | `/agents/:x/panes/:x` | token | server.ts:1526 |
+| GET | `/agents/:x/output` | token | server.ts:1509 |
+| GET | `/agents/:x/panes` | token | server.ts:1489 |
+| POST | `/agents/:x/panes` | token | server.ts:1493 |
+| DELETE | `/agents/:x/panes/:x` | token | server.ts:1527 |
 | GET | `/agents/:x/resumable` | token | handoff.ts:281 |
-| POST | `/agents/:x/send` | token | server.ts:1520 |
-| POST | `/agents/new` | token | server.ts:1535 |
+| POST | `/agents/:x/send` | token | server.ts:1521 |
+| ANY | `/agents/new` | token | usage.ts:43 |
+| POST | `/agents/new` | token | server.ts:1536 |
 | GET | `/apps` | token | input.ts:530 |
 | POST | `/apps` | token | input.ts:534 |
 | GET | `/built-apps` | token | apps.ts:293 |
@@ -31,8 +32,8 @@
 | GET | `/displays` | token | input.ts:501 |
 | GET | `/doctor` | token | doctor.ts:123 |
 | POST | `/doctor/fix` | token | doctor.ts:124 |
-| GET | `/events` | token | server.ts:1453 |
-| POST | `/events` | token | server.ts:1454 |
+| GET | `/events` | token | server.ts:1454 |
+| POST | `/events` | token | server.ts:1455 |
 | GET | `/exposures` | token | redact.ts:264 |
 | POST | `/exposures/:x` | token | redact.ts:274 |
 | POST | `/exposures/record` | token | redact.ts:265 |
@@ -42,14 +43,16 @@
 | POST | `/fs/move` | token | files.ts:175 |
 | GET | `/fs/read` | token | files.ts:116 |
 | POST | `/fs/write` | token | files.ts:121 |
-| ANY | `/health` | none | server.ts:1363 |
+| ANY | `/health` | none | server.ts:1364 |
+| ANY | `/input` | token | usage.ts:46 |
 | GET | `/input` | token | input.ts:474 |
 | POST | `/input` | token | input.ts:477 |
-| POST | `/kb` | token | server.ts:1469 |
-| PUT | `/kb` | token | server.ts:1469 |
-| GET | `/kb/:x/:x` | token | server.ts:1483 |
-| GET | `/kb/search` | token | server.ts:1473 |
+| POST | `/kb` | token | server.ts:1470 |
+| PUT | `/kb` | token | server.ts:1470 |
+| GET | `/kb/:x/:x` | token | server.ts:1484 |
+| GET | `/kb/search` | token | server.ts:1474 |
 | POST | `/la/token` | token | push.ts:458 |
+| ANY | `/open` | token | usage.ts:48 |
 | POST | `/open` | token | input.ts:519 |
 | POST | `/pair/claim` | none | pair.ts:109 |
 | GET | `/pair/new` | none | pair.ts:96 |
@@ -62,14 +65,16 @@
 | POST | `/sessions/:x/:x/resume` | token | sessions.ts:443 |
 | POST | `/sessions/mirror-peers` | token | sessions.ts:426 |
 | GET | `/sessions/mirror-token` | token | sessions.ts:423 |
+| ANY | `/sessions/search` | token | usage.ts:53 |
 | GET | `/sessions/search` | token | sessions.ts:441 |
-| ANY | `/stats` | token | server.ts:1449 |
+| ANY | `/stats` | token | server.ts:1450 |
+| ANY | `/system` | token | usage.ts:47 |
 | POST | `/system` | token | input.ts:557 |
-| ANY | `/tailnet` | token | server.ts:1450 |
-| ANY | `/usage` | token | server.ts:1452 |
+| ANY | `/tailnet` | token | server.ts:1451 |
+| ANY | `/usage` | token | server.ts:1453 |
 | GET | `/volume` | token | input.ts:562 |
 | POST | `/volume` | token | input.ts:562 |
-| POST | `/wake` | token | server.ts:1439 |
+| POST | `/wake` | token | server.ts:1440 |
 
 ### `meshd/cmux-bridge.ts` (its own listener)
 

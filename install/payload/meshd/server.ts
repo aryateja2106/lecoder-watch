@@ -19,6 +19,7 @@ import { handleHandoff } from "./handoff";
 import { handleDoctor, tokenWeakness, AGENT_CLIS } from "./doctor";
 import { sendWake, primaryMac, primaryIPv4, magicPacket } from "./wol";
 import { initTelemetry } from "./telemetry";
+import { withUsage } from "./usage";
 import { isHerdrAgent, herdrSessions, herdrOutput, herdrSend, herdrPanes, herdrPaneCount } from "./herdr";
 import { handlePtyUpgrade, ptyWebSocket } from "./pty";
 import { handleSessions, mirrorReadAllowed, resumedTranscript, snapshot as snapshotTranscript, startSessionMirror, startSessionSweep } from "./sessions";
@@ -1356,7 +1357,7 @@ async function kbFederateSearch(local: any[], sp: URLSearchParams): Promise<any[
 Bun.serve({
   port: PORT,
   hostname: HOST,
-  async fetch(req, server) {
+  fetch: withUsage(async function (req: Request, server: any) {
     const url = new URL(req.url);
     const path = url.pathname;
     if (!hostAllowed(req)) return json({ error: "bad host" }, 421);
@@ -1601,7 +1602,7 @@ Bun.serve({
       return json({ error: String(e?.message ?? e) }, 500);
     }
     return json({ error: "not found" }, 404);
-  },
+  }),
   websocket: ptyWebSocket({ mux: MUX, shq }),
 });
 // Exact-match redaction targets: this daemon's token, every peer token in hosts.json,
