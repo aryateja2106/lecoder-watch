@@ -252,6 +252,7 @@ through `LiveActivityController.swift`.
 | Exposed secrets — `ExposedSecretsScreen.swift` | **0.6** What the daemon redacted, by kind and fingerprint; mark rotated | Mark rotated | `/exposures` |
 | Mesh Apps | Web apps published on a machine, opened in Safari; the owner build also installs native ones | Open | `/built-apps` |
 | Voice — `VoiceInput.swift`, `VoiceTranscriber.swift` | One sheet: live editable transcript, Stop/Resume, Send; recordings kept (last five) with *Transcribe again* (**0.6**) | Send | Speech framework, `Shared/VoiceSegments.swift` |
+| Links from a machine — `WebLink.swift` | A link in a terminal, chat, file or the Apps list opens in Safari or Mail; any other scheme is ignored | Tap a link | System browser, no request of ours |
 | Settings tab | Quick commands, pinned limits, app lock, privacy policy, guides | — | UserDefaults |
 
 `ShellSafeText.swift` is the one place text typed on the phone is made safe for a shell.
