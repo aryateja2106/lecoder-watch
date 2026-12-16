@@ -548,6 +548,8 @@ struct SessionPeekScreen: View {
     /// Why the last keystroke did not land, in the daemon's own words. Cleared by the
     /// next send that succeeds, so it describes the present and not a solved problem.
     @State private var inputRefusal: String?
+    /// Why the last "New pane" or "Kill pane" did nothing.
+    @State private var paneFailure: String?
     /// When the user last drove this session (key, text, paste). The poll loop reads
     /// it to decide between the 500ms interactive cadence and the 2s ambient one.
     @State private var lastInteraction = Date.distantPast
@@ -627,7 +629,9 @@ struct SessionPeekScreen: View {
                         Task {
                             if text.hasSuffix("\n") {
                                 let body = String(text.dropLast())
-                                if !body.isEmpty { await send(text: body) }
+                                // Enter after refused text would press it in another pane and
+                                // clear the refusal from the screen.
+                                if !body.isEmpty, !(await send(text: body)) { return }
                                 await send(key: "enter")
                             } else {
                                 await send(text: text)
@@ -664,6 +668,15 @@ struct SessionPeekScreen: View {
                 // A refused keystroke has to say so, in the daemon's words.
                 if let inputRefusal, viewMode == .chat {
                     Label("Input refused · \(inputRefusal)", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                        .background(.thinMaterial)
+                }
+                if let paneFailure {
+                    Label(paneFailure, systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
                         .frame(maxWidth: .infinity)
@@ -915,7 +928,8 @@ struct SessionPeekScreen: View {
     /// A refused keystroke has to say so. `try?` here meant the daemon could answer
     /// "pane not found" and the screen would look exactly like a delivered key — the
     /// half of the dead-terminal report that no daemon fix could have reached.
-    private func send(text: String? = nil, key: String? = nil, paste: Bool = false) async {
+    @discardableResult
+    private func send(text: String? = nil, key: String? = nil, paste: Bool = false) async -> Bool {
         lastInteraction = Date()
         do {
             try await client.send(agent: session.name, text: text, key: key, pane: selectedPane, paste: paste)
@@ -925,8 +939,10 @@ struct SessionPeekScreen: View {
         } catch {
             inputRefusal = "the machine could not be reached"
         }
+        let delivered = inputRefusal == nil
         try? await Task.sleep(for: .milliseconds(350))
         await refresh()
+        return delivered
     }
 
     /// meshd 0.6+ ("handoff"): which installed CLIs this session can be handed to.
@@ -966,7 +982,9 @@ struct SessionPeekScreen: View {
     }
 
     private func newPane() async {
-        try? await client.newPane(agent: session.name)
+        paneFailure = nil
+        do { try await client.newPane(agent: session.name) }
+        catch { paneFailure = "New pane failed · \((error as? MeshClient.MeshError)?.reason ?? error.localizedDescription)" }
         try? await Task.sleep(for: .milliseconds(350))
         selectedPane = nil
         await refresh()
@@ -974,7 +992,9 @@ struct SessionPeekScreen: View {
 
     private func killPane() async {
         guard let pane = activePane else { return }
-        try? await client.killPane(agent: session.name, paneId: pane.paneId)
+        paneFailure = nil
+        do { try await client.killPane(agent: session.name, paneId: pane.paneId) }
+        catch { paneFailure = "Kill pane failed · \((error as? MeshClient.MeshError)?.reason ?? error.localizedDescription)" }
         try? await Task.sleep(for: .milliseconds(350))
         selectedPane = nil
         await refresh()

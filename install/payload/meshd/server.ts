@@ -631,6 +631,10 @@ async function agentOutputRaw(name: string, lines: number, pane?: string, join =
   const cur = (await sh(`${MUX} display-message -p -t ${target} '#{cursor_x} #{cursor_y} #{pane_width} #{pane_height}' 2>/dev/null`)).trim().split(" ").map(Number);
   return { name, lines: arr.slice(-lines), cursor: cur.length === 4 && cur.every(Number.isFinite) ? { x: cur[0], y: cur[1], cols: cur[2], rows: cur[3] } : undefined };
 }
+/// `has-session -t web` also answers yes for a session called "web2"; this does not.
+async function sessionExists(name: string): Promise<boolean> {
+  return (await sh(`${MUX} list-sessions -F '#{session_name}' 2>/dev/null`)).split("\n").includes(name);
+}
 const INFRA = new Set(["meshd", "rmux-bridge"]); // never killable over the wire
 async function agentKill(name: string): Promise<{ ok: boolean; error?: string }> {
   if (isHerdrAgent(name)) return { ok: false, error: "herdr panes cannot be closed from meshd" };
@@ -646,8 +650,13 @@ async function agentKillPane(name: string, paneId: string): Promise<{ ok: boolea
   if (isHerdrAgent(name)) return { ok: false, error: "herdr panes cannot be closed from meshd" };
   if (isCmuxAgent(name)) return { ok: false, error: "cmux panes cannot be killed from meshd" };
   if (INFRA.has(name)) return { ok: false, error: "infra session is protected" };
-  await sh(`${MUX} kill-pane -t ${shq(paneId)}`);
-  return { ok: true };
+  // Pane ids are server-wide: a stale one, or one read from another session, closed
+  // whatever pane holds it now — meshd's own included, past the INFRA guard above.
+  if (!(await sessionExists(name))) return { ok: false, error: "no such session" };
+  const owned = await sh(`${MUX} list-panes -s -t ${shq(name)} -F '#{pane_id}' 2>/dev/null`);
+  if (!owned.split("\n").includes(paneId)) return { ok: false, error: `no pane ${paneId} in ${name}` };
+  const r = await shChecked(`${MUX} kill-pane -t ${shq(paneId)}`);
+  return r.code === 0 ? { ok: true } : { ok: false, error: `kill-pane failed: ${r.err || r.code}` };
 }
 async function agentNewPane(name: string, dir?: string, cwd?: string): Promise<{ ok: boolean; error?: string }> {
   if (isHerdrAgent(name)) return { ok: false, error: "herdr panes do not support splitting via meshd" };
@@ -664,12 +673,12 @@ async function agentNewPane(name: string, dir?: string, cwd?: string): Promise<{
     start = (await sh(`${MUX} display -p -t ${shq(name)} '#{pane_current_path}' 2>/dev/null`)).trim();
   }
   const at = start ? `-c ${shq(start)} ` : "";
-  const out = await sh(`${MUX} split-window ${flag} ${at}-t ${shq(name)} 2>&1; echo $?`);
-  if (!out.trim().endsWith("0") && at) {
+  let r = await shChecked(`${MUX} split-window ${flag} ${at}-t ${shq(name)}`);
+  if (r.code !== 0 && at) {
     // An unreadable or vanished directory should not cost the user their pane.
-    await sh(`${MUX} split-window ${flag} -t ${shq(name)}`);
+    r = await shChecked(`${MUX} split-window ${flag} -t ${shq(name)}`);
   }
-  return { ok: true };
+  return r.code === 0 ? { ok: true } : { ok: false, error: `split-window failed: ${r.err || r.code}` };
 }
 const KEY_SEND_KEYS: Record<string, string> = {
   enter: "Enter",
@@ -748,7 +757,10 @@ async function agentSend(name: string, text?: string, key?: string, pane?: strin
       const CHUNK = 8192;
       for (let i = 0; i < bytes.length; i += CHUNK) {
         const hex = Array.from(bytes.subarray(i, i + CHUNK), (b) => b.toString(16).padStart(2, "0")).join(" ");
-        await sh(`${MUX} send-keys -t ${target} -H -- ${hex}`);
+        // No retry on the session here, unlike a key below: text typed into whichever pane
+        // is active now would be an answer given to the wrong program.
+        const r = await shChecked(`${MUX} send-keys -t ${target} -H -- ${hex}`).catch((e) => ({ code: 1, out: "", err: String(e) }));
+        if (r.code !== 0) return { ok: false, error: `text not delivered: ${r.err || r.code}` };
       }
     }
   }
@@ -1463,7 +1475,7 @@ Bun.serve({
       if (panesM && req.method === "POST") {
         const body = (await req.json().catch(() => ({}))) as any;
         const res = await agentNewPane(decodeURIComponent(panesM[1]), body.dir, body.cwd);
-        return json(res, res.ok ? 201 : 404);
+        return json(res, res.ok ? 201 : (res.error === "no such session" ? 404 : 400));
       }
       // The conversation, structured, from the agent's transcript (see chat.ts). 404 only
       // when the session itself is gone; a session with no transcript answers with its
@@ -1526,17 +1538,27 @@ Bun.serve({
           ? `env FX_PERMISSION_MODE=ask ${b.cmd}`
           : b.cmd;
         const tail = cmdText ? shq(cmdText) : "";
+        let made: { err: string };
         if (size) {
           // rmux's -x/-y support is unverified: try sized, and if the session never
           // appeared, create it plain and ask resize-window afterwards — whose own
           // failure is tolerated. A session always beats an exactly-sized nothing.
-          await sh(`${MUX} ${base}${size}${tail} 2>&1`);
+          made = await shChecked(`${MUX} ${base}${size}${tail}`);
           if (!(await sh(`${MUX} has-session -t ${shq(name)} 2>&1; echo $?`)).trim().endsWith("0")) {
-            await sh(`${MUX} ${base}${tail}`);
+            made = await shChecked(`${MUX} ${base}${tail}`);
             await sh(`${MUX} resize-window ${size}-t ${shq(name)} 2>/dev/null`);
           }
         } else {
-          await sh(`${MUX} ${base}${tail}`);
+          made = await shChecked(`${MUX} ${base}${tail}`);
+        }
+        // The mux exits 0 for a command that cannot start and drops the session a moment
+        // later, so only the session still being there says it was created.
+        // (Older tmux stores a "." in the name as "_".)
+        const started = async () => (await sessionExists(name)) || (await sessionExists(name.replace(/\./g, "_")));
+        const born = Date.now();
+        while (cmdText && Date.now() - born < 400 && (await started())) await Bun.sleep(50);
+        if (!(await started())) {
+          return json({ ok: false, error: made.err ? `could not start ${name}: ${made.err}` : `${name} closed as soon as it started — check the command` }, 400);
         }
         if (b.initialText) {
           // Poll the fresh pane for a drawn prompt instead of tolling everyone 900ms:
@@ -1545,13 +1567,14 @@ Bun.serve({
           // prompt produces within ~100ms. The old sleep survives only as the ceiling —
           // a custom cmd that draws nothing still gets its text at 1200ms, bounded,
           // instead of a keystroke typed into a pane with no reader.
-          const deadline = Date.now() + 1200;
+          const deadline = born + 1200;
           while (Date.now() < deadline) {
             const screen = await sh(`${MUX} capture-pane -p -t ${shq(name)} 2>/dev/null`);
             if (screen.trim().length > 0) break;
             await new Promise((r) => setTimeout(r, 50));
           }
-          await agentSend(name, String(b.initialText));
+          const sent = await agentSend(name, String(b.initialText));
+          if (!sent.ok) return json({ ok: false, error: `${name} started, but its first text did not arrive: ${sent.error}` }, 400);
         }
         return json({ ok: true, name });
       }

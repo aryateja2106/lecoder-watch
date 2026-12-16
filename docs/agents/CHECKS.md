@@ -31,6 +31,7 @@
 | `check-daemon-050.sh` | The 0.5.x daemon contract, end to end against a throwaway meshd: - push gate: an info event is stored for… |
 | `check-daemon-gaps.sh` | hold the "your agent is out of date" row to the three other files it makes claims about |
 | `check-daemon-gaps.swift` | the capability-gap logic behind the "your agent is out of date" row |
+| `check-daily-use-fixes.sh` | what the app says happened is what happened: replies to a closed pane, new sessions, splits and pane kills… |
 | `check-demo-machine.sh` | the built-in demo computer answers every call the phone makes, through the real MeshClient, without touching… |
 | `check-docs-index.sh` | every doc is findable, and the index does not point at ghosts |
 | `check-drag-lock-release.sh` | the watch must never walk away holding the Mac's mouse button down |

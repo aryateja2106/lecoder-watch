@@ -81,10 +81,10 @@ struct Machine: Codable, Identifiable, Hashable {
     /// Pass `pane` to focus a specific pane (bridge must honor `&pane=`; see TerminalView note).
     func terminalURL(session: String, pane: String? = nil) -> URL? {
         guard let base = resolvedBridge else { return nil }
-        let q = session.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? session
+        let q = session.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? session
         var s = "\(base)/?session=\(q)"
         if let pane, !pane.isEmpty {
-            let pq = pane.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? pane
+            let pq = pane.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? pane
             s += "&pane=\(pq)"
         }
         return URL(string: s)
@@ -96,6 +96,13 @@ struct Machine: Codable, Identifiable, Hashable {
     /// arbitrary shell. An empty list is the honest state: pair a machine (see
     /// `PairResult`) and the list fills itself.
     var isConfigured: Bool { !token.isEmpty }
+}
+
+extension CharacterSet {
+    /// `.urlQueryAllowed` keeps `&`, `=` and `+`, which is right for a whole query and
+    /// wrong for one value: "c++" would arrive as "c  " and "a&b" as "a".
+    static let urlQueryValueAllowed = CharacterSet.urlQueryAllowed
+        .subtracting(CharacterSet(charactersIn: "&=+#"))
 }
 
 // MARK: - Pairing
@@ -744,7 +751,8 @@ func sessionsNeedingAttention(from snapshot: MeshSnapshot) -> [LiveSessionPick] 
     return (snapshot.events ?? []).reversed().compactMap { event -> LiveSessionPick? in
         guard let eventHost = event.host, let session = event.session else { return nil }
         guard latestByKey["\(eventHost)\u{1}\(session)"]?.id == event.id else { return nil }  // superseded
-        let state = cardStateForLevel(event.level)
+        var state = cardStateForLevel(event.level)
+        if state == .unknown, titleAsksForAttention(event.title) { state = .waiting }
         guard state.wantsAttentionState else { return nil }
         // The event carries the name the *daemon* uses — macOS says
         // "Aryas-MacBook-Pro.local" where the app stored "Aryas-MacBook-Pro" — so an
@@ -823,6 +831,14 @@ func cardStateForLevel(_ level: String?) -> SessionState {
     }
 }
 
+/// Several producers write "Claude needs attention" at info level, and that is a question
+/// however it was labelled. The banner, the attention list and the row all ask this, so a
+/// banner one of them raises is not swept away by another. Same words as `passesPushGate`
+/// in `meshd/push.ts`.
+func titleAsksForAttention(_ title: String) -> Bool {
+    title.range(of: "needs[ _-](attention|input)", options: [.regularExpression, .caseInsensitive]) != nil
+}
+
 // MARK: - Per-session display status (list rows)
 
 /// The four words a session *row* can say, aligned with the daemon's own `status`
@@ -871,7 +887,7 @@ func derivedSessionDisplayState(level: String?, title: String? = nil,
         case .error:   return .error
         case .waiting: return .waiting
         default:
-            if let title, title.lowercased().contains("needs attention") { return .waiting }
+            if let title, titleAsksForAttention(title) { return .waiting }
         }
     }
     if attached { return .working }

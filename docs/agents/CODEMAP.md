@@ -25,7 +25,7 @@ A file's purpose is its own first comment line; a missing one is a defect in the
 | `install/payload/rmux-bridge/` | 4 | ~1,000 | Second daemon on :7820 serving the phone's xterm.js terminal |
 | `install/` | 3 | ~1,000 | The installer the one-liner fetches; runs on macOS and Linux |
 | `web/` | 4 | ~1,300 | Landing page (mesh.lesearch.ai) and the privacy page |
-| `scripts/` | 133 | ~12,900 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
+| `scripts/` | 134 | ~13,200 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
 
 Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `Shared/MeshClient.swift`, `install/payload/meshd/server.ts`, `install/payload/meshd/auth.ts`, `install/payload/meshd/pair.ts`, `project.yml`.
 
@@ -33,18 +33,18 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 
 | file | size | purpose | checks |
 |---|---|---|---|
-| `APNsEnvironment.swift` | S | Which APNs gateway will accept this build's device token | check-inspect-crop |
+| `APNsEnvironment.swift` | S | Which APNs gateway will accept this build's device token | check-daily-use-fixes, check-inspect-crop |
 | `AgentNotifications.swift` | S | An agent that is blocked waiting for a human is the whole reason this app exists on a wrist | check-mesh-push, check-usage-alert-identity |
-| `AlertGating.swift` | S | Decides whether a machine-reachability notification may fire | check-mesh-push |
+| `AlertGating.swift` | S | Decides whether a machine-reachability notification may fire | check-daily-use-fixes, check-mesh-push |
 | `DaemonCapabilities.swift` | S | what this app asks of meshd, and what a user loses when the daemon on their machine is older than the app on their wrist | check-daemon-gaps |
 | `DemoMachine.swift` | M | the built-in demo computer: answers every MeshClient call on the phone itself with sample sessions, so a person (or App Review) can try the whole app without… | check-demo-machine |
 | `LimitHelpers.swift` | S | pure formatting of an agent's usage-limit status (available / near / hit) for the phone and the watch | check-limit-helpers, check-usage-alert-identity |
-| `MeshClient.swift` | L | Talks to a single machine's `meshd` over Tailscale *[serialized — every endpoint call]* | check-agent-identity-transport, check-demo-machine, check-inspect-crop, check-native-terminal-keys, check-watch-terminal-wiring |
-| `Models.swift` | XL | every wire type the phone, the watch and meshd agree on (Agent, AgentEvent, Machine, WatchCommand…) plus the pure logic derived from them, above all… *[serialized — every wire type incl. WatchCommand]* | check-approve-path, check-brand, check-inspect-crop, check-limit-helpers, check-mesh-push, check-session-state, check-usage-alert-identity, check-watch-terminal-wiring |
+| `MeshClient.swift` | L | Talks to a single machine's `meshd` over Tailscale *[serialized — every endpoint call]* | check-agent-identity-transport, check-daily-use-fixes, check-demo-machine, check-inspect-crop, check-native-terminal-keys, check-watch-terminal-wiring |
+| `Models.swift` | XL | every wire type the phone, the watch and meshd agree on (Agent, AgentEvent, Machine, WatchCommand…) plus the pure logic derived from them, above all… *[serialized — every wire type incl. WatchCommand]* | check-approve-path, check-brand, check-daily-use-fixes, check-inspect-crop, check-limit-helpers, check-mesh-push, check-session-state, check-usage-alert-identity, check-watch-terminal-wiring |
 | `PowerActions.swift` | S | Shared catalogue for every machine-level action offered by the phone and watch | — |
 | `PtyClient.swift` | S | the phone's end of meshd's `GET /agents/:name/pty` WebSocket: raw pty bytes in, keystrokes out, resize/ping as JSON, reconnect with backoff | — |
-| `RiskClassifier.swift` | S | How much damage a one-tap answer could do | check-inspect-crop, check-usage-alert-identity |
-| `ScreenZoom.swift` | S | Geometry for a zoomable remote screen with a pointer drawn on it | check-inspect-crop |
+| `RiskClassifier.swift` | S | How much damage a one-tap answer could do | check-daily-use-fixes, check-inspect-crop, check-usage-alert-identity |
+| `ScreenZoom.swift` | S | Geometry for a zoomable remote screen with a pointer drawn on it | check-daily-use-fixes, check-inspect-crop |
 | `SecureStore.swift` | S | Keychain storage for anything that grants access to a user's machines | — |
 | `SessionActivity.swift` | S | the ActivityKit attributes and content state for one session's live card (Lock Screen, Dynamic Island, watch Smart Stack) | check-brand |
 | `SessionCard.swift` | S | The shared vocabulary for "what is this session doing right now" — phone, watch, Lock Screen and Dynamic Island all say it the same way, so a glance means the… | — |
@@ -73,13 +73,13 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | `MeshRelayApp.swift` | S | Receives the APNs device token and hands it to whoever registered interest | check-phone-input-and-wake |
 | `MeshStore.swift` | XL | the phone brain: polls every machine, holds the machine list and tokens, relays snapshots to the watch, and executes the watch's WatchCommands (`handle(_:)`) | check-event-dismissal, check-inspect-crop, check-relay-receiver, check-watch-scrollback, check-watch-terminal-wiring |
 | `NativeTerminalScreen.swift` | M | the phone terminal as a terminal: SwiftTerm paints the pane (colour, cursor, alt-screen) and a fixed key bar sits under it, the way a mobile terminal is… | check-native-terminal-keys |
-| `NotificationManager.swift` | L | Usage limit lifecycle notifications: budget tiers at 50% and 25% left, hit at 95% used, session-window-open, scheduled reset alert, ping when a blocked limit… | check-usage-alert-identity |
+| `NotificationManager.swift` | L | Usage limit lifecycle notifications: budget tiers at 50% and 25% left, hit at 95% used, session-window-open, scheduled reset alert, ping when a blocked limit… | check-daily-use-fixes, check-usage-alert-identity |
 | `PairMachineView.swift` | M | Onboarding. Two fields, because everything else is derivable: the machine's address and a code it prints. The code buys the real token over `/pair/claim`, and… | — |
 | `PairingScanner.swift` | S | Camera-based reader for a `meshwatch://pair` QR, opened from inside the pairing sheet | — |
 | `PhoneConnectivity.swift` | S | Phone side of the relay: receives commands from the watch, forwards the latest mesh snapshot to the watch via WatchConnectivity (option A — the watch never… | check-relay-receiver, check-watch-scrollback |
-| `RemoteScreenView.swift` | XL | the phone's Remote tab: live screen, trackpad gestures, chords and the key bar, driving meshd /screen.jpg and /input | check-inspect-crop, check-mesh-chords, check-remote-screen-gestures, check-trackpad-drag |
+| `RemoteScreenView.swift` | XL | the phone's Remote tab: live screen, trackpad gestures, chords and the key bar, driving meshd /screen.jpg and /input | check-daily-use-fixes, check-inspect-crop, check-mesh-chords, check-remote-screen-gestures, check-trackpad-drag |
 | `ShellSafeText.swift` | S | Undo iOS smart punctuation on text that is going to reach a shell | — |
-| `TerminalView.swift` | L | the Terminal tab: session list, the session screen (chat or the native terminal), New Session sheet, and the built-apps screen | check-harness-picker, check-native-terminal-keys, check-phone-input-and-wake, check-watch-terminal-wiring |
+| `TerminalView.swift` | L | the Terminal tab: session list, the session screen (chat or the native terminal), New Session sheet, and the built-apps screen | check-daily-use-fixes, check-harness-picker, check-native-terminal-keys, check-phone-input-and-wake, check-watch-terminal-wiring |
 | `VoiceInput.swift` | S | the one voice-input sheet. | — |
 | `VoiceTranscriber.swift` | M | on-device speech to text for the chat composer | — |
 | `WebLink.swift` | S | open a link that came from a machine (terminal, chat, file, app list) in Safari or Mail, and nothing else: no other scheme, so no such link can start an… | — |
@@ -89,7 +89,7 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | file | size | purpose | checks |
 |---|---|---|---|
 | `MeshWatchApp.swift` | S | the watch app's entry point and root scene | — |
-| `RemoteView.swift` | XL | Drive the Mac from the wrist: screen preview + trackpad + crown scroll + keys | check-drag-lock-release, check-inspect-crop, check-mesh-input, check-watch-terminal-wiring |
+| `RemoteView.swift` | XL | Drive the Mac from the wrist: screen preview + trackpad + crown scroll + keys | check-daily-use-fixes, check-drag-lock-release, check-inspect-crop, check-mesh-input, check-watch-terminal-wiring |
 | `WatchLink.swift` | S | Thin WCSession wrapper for the watch | check-relay-receiver, check-watch-terminal-wiring |
 | `WatchLinks.swift` | S | Finding the link an agent just printed, so the wrist can push it to the Mac | — |
 | `WatchMeshStore.swift` | L | The daemon labels unknown agent commands by basename, so anything not a plain shell/runtime can understand "continue" | check-inspect-crop, check-watch-scrollback, check-watch-terminal-wiring |
@@ -145,7 +145,7 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | `push.ts` | M | APNs push — meshd notifies the phone directly (no cloud relay, local-first) | check-alert-gating, check-mesh-push |
 | `qr.ts` | L | a QR encoder with no dependencies, because the payload ships as plain .ts files that bun runs in place: an npm package here would mean an install step on every… | check-pair-qr |
 | `redact.ts` | M | every string that leaves this Mac for a phone, a watch, Apple's push servers or the events file passes through redact() first | check-redact |
-| `server.ts` | XL | meshd — one per machine. System stats + agent (rmux) control + OpenUsage, over Tailscale. bun + TypeScript. Auth: Bearer <MESHD_TOKEN>. Bind… *[serialized — the route table]* | check-agent-new-latency, check-approve-path, check-apps-ota, check-apps-serve, check-brain, check-brand, check-chat-search, check-clean-install, check-cross-host-cp, check-daemon-050, check-daemon-gaps, check-fleet, check-fleet-map, check-harness-picker, check-host-guard, check-install-idempotent, check-kb-federation, check-linux-desktop, check-mesh-auth, check-mesh-doctor, check-mesh-upgrade, check-mesh-version, check-native-terminal-keys, check-package-mesh-install, check-pair-auth, check-paste-epipe, check-product-spec, check-pty-route, check-published, check-roundtrip, check-session-snapshots, check-watch-terminal-wiring, check-wol |
+| `server.ts` | XL | meshd — one per machine. System stats + agent (rmux) control + OpenUsage, over Tailscale. bun + TypeScript. Auth: Bearer <MESHD_TOKEN>. Bind… *[serialized — the route table]* | check-agent-new-latency, check-approve-path, check-apps-ota, check-apps-serve, check-brain, check-brand, check-chat-search, check-clean-install, check-cross-host-cp, check-daemon-050, check-daemon-gaps, check-daily-use-fixes, check-fleet, check-fleet-map, check-harness-picker, check-host-guard, check-install-idempotent, check-kb-federation, check-linux-desktop, check-mesh-auth, check-mesh-doctor, check-mesh-upgrade, check-mesh-version, check-native-terminal-keys, check-package-mesh-install, check-pair-auth, check-paste-epipe, check-product-spec, check-pty-route, check-published, check-roundtrip, check-session-snapshots, check-watch-terminal-wiring, check-wol |
 | `sessions.ts` | M | lossless version history for agent transcripts on this machine: every Claude Code and Codex session is snapshotted before compaction or cleanup can destroy it,… | check-chat-search, check-session-snapshots |
 | `telemetry.ts` | S | one anonymized heartbeat a day, and nothing else, ever | check-feedback-cloud |
 | `wol.ts` | S | Wake-on-LAN, so "power that machine back on" works from the wrist | — |
