@@ -22,9 +22,9 @@
 | POST | `/agents/new` | token | server.ts:1506 |
 | GET | `/apps` | token | input.ts:530 |
 | POST | `/apps` | token | input.ts:534 |
-| GET | `/built-apps` | token | apps.ts:281 |
-| POST | `/built-apps/:x/install` | token | apps.ts:295 |
-| POST | `/built-apps/:x/push` | token | apps.ts:285 |
+| GET | `/built-apps` | token | apps.ts:293 |
+| POST | `/built-apps/:x/install` | token | apps.ts:307 |
+| POST | `/built-apps/:x/push` | token | apps.ts:297 |
 | GET | `/clipboard` | token | input.ts:483 |
 | POST | `/clipboard` | token | input.ts:487 |
 | GET | `/desktop` | token | input.ts:496 |
@@ -82,12 +82,12 @@
 
 | method | path | auth | where |
 |---|---|---|---|
-| ANY | `/` | see file | rmux-bridge/src/server.ts:444 |
-| ANY | `/attach` | see file | rmux-bridge/src/server.ts:456 |
-| ANY | `/health` | see file | rmux-bridge/src/server.ts:437 |
-| ANY | `/xterm/addon-fit.js` | see file | rmux-bridge/src/server.ts:453 |
-| ANY | `/xterm/xterm.css` | see file | rmux-bridge/src/server.ts:447 |
-| ANY | `/xterm/xterm.js` | see file | rmux-bridge/src/server.ts:450 |
+| ANY | `/` | see file | rmux-bridge/src/server.ts:504 |
+| ANY | `/attach` | see file | rmux-bridge/src/server.ts:516 |
+| ANY | `/health` | see file | rmux-bridge/src/server.ts:486 |
+| ANY | `/xterm/addon-fit.js` | see file | rmux-bridge/src/server.ts:513 |
+| ANY | `/xterm/xterm.css` | see file | rmux-bridge/src/server.ts:507 |
+| ANY | `/xterm/xterm.js` | see file | rmux-bridge/src/server.ts:510 |
 
 ## Capabilities
 
@@ -110,21 +110,21 @@ The daemon advertises these strings on `/health`; the phone and watch gate featu
 | `push` | — (nothing gates it) | no |
 | `pair` | — (nothing gates it) | no |
 | `doctor` | — (nothing gates it) | no |
-| `wake` | MeshStore.swift:953 | no |
-| `screenRegion` | MeshClient.swift:237, RemoteView.swift:323, RemoteScreenView.swift:110 | yes |
-| `openUrl` | MeshClient.swift:572 | yes |
-| `power` | MeshClient.swift:555, ContentView.swift:668 | yes |
-| `laPush` | MeshClient.swift:590 | yes |
+| `wake` | MeshStore.swift:966 | no |
+| `screenRegion` | MeshClient.swift:242, RemoteView.swift:329, RemoteScreenView.swift:110 | yes |
+| `openUrl` | MeshClient.swift:579 | yes |
+| `power` | MeshClient.swift:562, ContentView.swift:668 | yes |
+| `laPush` | MeshClient.swift:597 | yes |
 | `sessionStatus` | — (nothing gates it) | yes |
-| `paste` | MeshClient.swift:320, RemoteScreenView.swift:111 | yes |
-| `captureJoin` | MeshClient.swift:300, WatchMeshStore.swift:552 | yes |
+| `paste` | MeshClient.swift:325, RemoteScreenView.swift:111 | yes |
+| `captureJoin` | MeshClient.swift:305, WatchMeshStore.swift:579 | yes |
 | `redact` | ExposedSecretsScreen.swift:43, ExposedSecretsScreen.swift:84 | no |
-| `chat` | TerminalView.swift:875 | no |
+| `chat` | WatchMeshStore.swift:603, TerminalView.swift:885 | no |
 | `apps` | TerminalView.swift:111 | no |
-| `handoff` | MeshClient.swift:611, MeshClient.swift:620, MeshClient.swift:632 | no |
+| `handoff` | MeshClient.swift:618, MeshClient.swift:627, MeshClient.swift:639 | no |
 | `brain` | — (nothing gates it) | no |
-| `captureAnsi` | MeshClient.swift:295 | no |
-| `chatSearch` | MeshClient.swift:651, MeshClient.swift:660 | no |
+| `captureAnsi` | MeshClient.swift:300 | no |
+| `chatSearch` | MeshClient.swift:658, MeshClient.swift:667 | no |
 | `pty` | NativeTerminalScreen.swift:146 | no |
 | `sessions` | — (nothing gates it) | no |
 
@@ -134,23 +134,23 @@ The daemon advertises these strings on `/health`; the phone and watch gate featu
 
 | command | handled in MeshStore |
 |---|---|
-| `.refresh` | MeshStore.swift:1093 |
-| `.agentSend` | MeshStore.swift:1098 |
-| `.agentOutput` | MeshStore.swift:1125 |
-| `.screenPeek` | MeshStore.swift:1132 |
-| `.newAgent` | MeshStore.swift:1147 |
-| `.newPane` | MeshStore.swift:1159 |
-| `.killAgent` | MeshStore.swift:1105 |
-| `.killPane` | MeshStore.swift:1115 |
-| `.input` | MeshStore.swift:1166 |
-| `.volume` | MeshStore.swift:1173 |
-| `.clipboard` | MeshStore.swift:1179 |
-| `.system` | MeshStore.swift:1185 |
-| `.readClipboard` | MeshStore.swift:1206 |
-| `.inputStatus` | MeshStore.swift:1256 |
-| `.listApps` | MeshStore.swift:1240 |
-| `.activateApp` | MeshStore.swift:1245 |
-| `.listDisplays` | MeshStore.swift:1251 |
-| `.readPhoneClipboard` | MeshStore.swift:1211 |
-| `.openURL` | MeshStore.swift:1222 |
-| `.fsList` | MeshStore.swift:1235 |
+| `.refresh` | MeshStore.swift:1106 |
+| `.agentSend` | MeshStore.swift:1111 |
+| `.agentOutput` | MeshStore.swift:1138 |
+| `.screenPeek` | MeshStore.swift:1145 |
+| `.newAgent` | MeshStore.swift:1160 |
+| `.newPane` | MeshStore.swift:1172 |
+| `.killAgent` | MeshStore.swift:1118 |
+| `.killPane` | MeshStore.swift:1128 |
+| `.input` | MeshStore.swift:1179 |
+| `.volume` | MeshStore.swift:1186 |
+| `.clipboard` | MeshStore.swift:1192 |
+| `.system` | MeshStore.swift:1198 |
+| `.readClipboard` | MeshStore.swift:1219 |
+| `.inputStatus` | MeshStore.swift:1269 |
+| `.listApps` | MeshStore.swift:1253 |
+| `.activateApp` | MeshStore.swift:1258 |
+| `.listDisplays` | MeshStore.swift:1264 |
+| `.readPhoneClipboard` | MeshStore.swift:1224 |
+| `.openURL` | MeshStore.swift:1235 |
+| `.fsList` | MeshStore.swift:1248 |

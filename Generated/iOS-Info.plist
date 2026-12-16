@@ -51,7 +51,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Dictate commands to your agents.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Turn what you say into text for your agents, on this device.</string>
+	<string>Turn what you say into text for your agents. It stays on this iPhone when your language supports that; otherwise Apple processes the audio.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -31,6 +31,7 @@ struct MeshRelayApp: App {
         // invocation onto every field that enters a window, and replaying any
         // UITextInputTraits setter onto a UITextField throws, so every sheet with a
         // TextField in it died on presentation. Do not reintroduce the proxy.
+        DemoMachine.install()
         let store = MeshStore()
         _store = StateObject(wrappedValue: store)
         PushDelegate.onToken = { token in
@@ -64,16 +65,18 @@ struct MeshRelayApp: App {
         LiveActivityController.shared.begin()
         // Must happen before launch completes, so it cannot move to onAppear.
         BackgroundRefresh.register(store: store)
+        LeSearchCloud.forgetOldAccount()
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if lock.isLocked && !store.machines.isEmpty {
+                if lock.isLocked && store.machines.contains(where: { !$0.isDemo }) {
                     // Nothing polls and nothing draws machine state until the device
                     // owner has proved they are present. A phone with no machine paired
                     // holds no token to protect, so the first screen a new user sees is
-                    // the app, not a lock (found on a fresh simulator, 2026-09-22).
+                    // the app, not a lock (found on a fresh simulator, 2026-09-22). The demo
+                    // computer is sample data, so it alone never locks anyone out either.
                     LockScreen()
                 } else {
                     ContentView()

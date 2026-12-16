@@ -305,7 +305,8 @@ final class MeshStore: ObservableObject {
         // handing back a shorter fleet than the machine offered.
         let kept = Set(hosts.map { "\($0.host)\u{0}\($0.ip)" })
         skippedByRemoval = result.allHosts.filter { !kept.contains("\($0.host)\u{0}\($0.ip)") }
-        machines = mergingPairedHosts(machines, hosts)
+        machines = mergingPairedHosts(machines.filter { !$0.isDemo }, hosts)
+        snapshot?.machines.removeAll { $0.config?.isDemo == true }
         save()
         // The highest-intent moment in the app: they just connected a machine, so
         // "let this thing alert you about it" now has an obvious referent.
@@ -315,6 +316,17 @@ final class MeshStore: ObservableObject {
         // before we try to hand it tokens that only a "laPush" daemon can accept.
         await LiveActivityController.shared.resendTokens()
         return hosts
+    }
+
+    /// Put the built-in demo computer in the list (DemoMachine.swift). It leaves like any
+    /// other machine, or by itself when a real one is paired.
+    func addDemo() {
+        removedHosts = removedHosts.subtracting([Machine.demoHost, Machine.demoAddress])
+        guard !machines.contains(where: \.isDemo) else { return }
+        machines.append(.demo())
+        save()
+        NotificationManager.shared.requestAuthorizationOncePaired(hasMachines: true)
+        Task { await refresh() }
     }
 
     func installToken() -> String {
@@ -478,8 +490,9 @@ final class MeshStore: ObservableObject {
                     } catch {
                         tailnetError = Self.describe(error)
                     }
-                    async let bridge = Self.probe(machine.resolvedBridge)
-                    async let vnc = Self.probe(machine.resolvedVNC)
+                    // The demo computer has neither service and nothing to dial.
+                    async let bridge = machine.isDemo ? (ok: true, error: nil) : Self.probe(machine.resolvedBridge)
+                    async let vnc = machine.isDemo ? (ok: true, error: nil) : Self.probe(machine.resolvedVNC)
                     let bridgeStatus = await bridge
                     let vncStatus = await vnc
                     var agents: [Agent] = []
@@ -1285,6 +1298,7 @@ final class MeshStore: ObservableObject {
     /// routes every daemon since 0.1 has served. A diagnosis must work against the
     /// oldest daemon in the fleet — that is when you need one.
     nonisolated static func diagnose(_ machine: Machine) async -> [AddressDiagnosis] {
+        if machine.isDemo { return [.init(address: "demo", outcome: "sample data on this iPhone", ok: true)] }
         var results: [AddressDiagnosis] = []
         for address in machine.addresses {
             guard let url = URL(string: "http://\(address):\(machine.port)/health") else {

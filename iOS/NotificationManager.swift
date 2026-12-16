@@ -703,6 +703,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         let action = info["action"] as? String
+        #if MESH_OWNER_BUILD
         // `mesh apps push <slug>`: the Mac built an app and serves it wirelessly. The
         // banner carries the itms-services link; iOS itself asks to install it. Works
         // from any network the phone can reach APNs and the manifest from — no cable,
@@ -712,6 +713,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
             completionHandler()
             return
         }
+        #endif
         let providerId = info["providerId"] as? String
         if let providerId,
            action == "limitReset" || action == "limitAvailable" {

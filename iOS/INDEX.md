@@ -5,10 +5,9 @@
 | entry | size | what it is |
 |---|---|---|
 | `AGENTS.md` | S | iOS/ — the iPhone app: your machine list, terminals, remote screen, pairing, and the relay that carries the watch's requests to your… |
-| `AccountView.swift` | S | create or sign in to the optional LeSearch AI feedback account |
-| `AgentChatView.swift` | L | the transcript chat for one agent session: bubbles, decision cards, artifacts, suggestion chips |
+| `AgentChatView.swift` | XL | the transcript chat for one agent session: bubbles, decision cards, artifacts, suggestion chips |
 | `AppLock.swift` | S | Biometric gate in front of the app |
-| `AppsLibraryView.swift` | M | every app an agent built for you, across every machine, in one list |
+| `AppsLibraryView.swift` | M | every web app an agent built for you, across every machine, in one list |
 | `BackgroundRefresh.swift` | S | Periodic usage/limit polling while the app is closed |
 | `ChatSearchView.swift` | M | search every paired machine's stored Claude Code and Codex conversations (meshd "chatSearch") and resume one as a new session |
 | `ContentView.swift` | XL | the phone's tab shell: Machines, attention rows, machine detail, Settings, the daemon-update and Local Network banners |
@@ -16,8 +15,8 @@
 | `FeedbackView.swift` | M | report a problem from the phone: kind, title, what happened in your words, an optional screenshot or recording you pick, an optional… |
 | `FileBrowserView.swift` | M | browse a machine's filesystem over /files and /fs, open links, read text files |
 | `FileViewer.swift` | M | read a file off a machine on the phone: Markdown rendered, HTML shown, code and text with a pinch to size — because most of watching an… |
-| `GuidesView.swift` | S | the short how-tos a new owner needs: pairing, letting agents install apps on this phone and watch, granting a Mac, a Linux desktop,… |
-| `LeSearchCloud.swift` | M | send feedback and manage the optional LeSearch AI account with Supabase over URLSession |
+| `GuidesView.swift` | S | the short how-tos a new owner needs: pairing, granting a Mac, a Linux desktop, overnight agents |
+| `LeSearchCloud.swift` | S | send a problem report to Supabase over URLSession, only when the person taps Send |
 | `LiveActivityController.swift` | M | Runs the live card for whichever session currently deserves one |
 | `MachineStatsView.swift` | S | a machine's load at a glance: memory, disk and CPU gauges, a live line of the last minute, the heaviest processes, and how many more agents… |
 | `MeshRelayApp.swift` | S | Receives the APNs device token and hands it to whoever registered interest |

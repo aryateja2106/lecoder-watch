@@ -14,9 +14,9 @@ A file's purpose is its own first comment line; a missing one is a defect in the
 
 | area | files | lines | what it is |
 |---|---|---|---|
-| `Shared/` | 17 | ~4,000 | Wire types and pure logic both apps compile; the self-checks link against these |
-| `iOS/` | 27 | ~12,100 | iPhone app: machine list, terminal, remote screen, pairing, relay to the watch |
-| `Watch/` | 7 | ~4,700 | Watch app: attention list, terminal, remote control; talks to meshd or via the phone |
+| `Shared/` | 18 | ~4,400 | Wire types and pure logic both apps compile; the self-checks link against these |
+| `iOS/` | 26 | ~12,000 | iPhone app: machine list, terminal, remote screen, pairing, relay to the watch |
+| `Watch/` | 7 | ~4,900 | Watch app: attention list, terminal, remote control; talks to meshd or via the phone |
 | `MeshDesktop/` | 4 | ~800 | Mac menu-bar app: daemon status, permissions window, pairing QR. Copies its wire types |
 | `MeshWatchWidgets/` | 3 | ~200 | iOS Live Activity: Lock Screen, Dynamic Island, Smart Stack |
 | `WatchWidgets/` | 1 | ~100 | Watch complication reading the shared App Group glance |
@@ -25,7 +25,7 @@ A file's purpose is its own first comment line; a missing one is a defect in the
 | `install/payload/rmux-bridge/` | 4 | ~1,000 | Second daemon on :7820 serving the phone's xterm.js terminal |
 | `install/` | 3 | ~1,000 | The installer the one-liner fetches; runs on macOS and Linux |
 | `web/` | 4 | ~1,300 | Landing page (mesh.lesearch.ai) and the privacy page |
-| `scripts/` | 130 | ~12,700 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
+| `scripts/` | 133 | ~12,900 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
 
 Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `Shared/MeshClient.swift`, `install/payload/meshd/server.ts`, `install/payload/meshd/auth.ts`, `install/payload/meshd/pair.ts`, `project.yml`.
 
@@ -37,8 +37,9 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | `AgentNotifications.swift` | S | An agent that is blocked waiting for a human is the whole reason this app exists on a wrist | check-mesh-push, check-usage-alert-identity |
 | `AlertGating.swift` | S | Decides whether a machine-reachability notification may fire | check-mesh-push |
 | `DaemonCapabilities.swift` | S | what this app asks of meshd, and what a user loses when the daemon on their machine is older than the app on their wrist | check-daemon-gaps |
+| `DemoMachine.swift` | M | the built-in demo computer: answers every MeshClient call on the phone itself with sample sessions, so a person (or App Review) can try the whole app without… | check-demo-machine |
 | `LimitHelpers.swift` | S | pure formatting of an agent's usage-limit status (available / near / hit) for the phone and the watch | check-limit-helpers, check-usage-alert-identity |
-| `MeshClient.swift` | L | Talks to a single machine's `meshd` over Tailscale *[serialized — every endpoint call]* | check-agent-identity-transport, check-inspect-crop, check-native-terminal-keys, check-watch-terminal-wiring |
+| `MeshClient.swift` | L | Talks to a single machine's `meshd` over Tailscale *[serialized — every endpoint call]* | check-agent-identity-transport, check-demo-machine, check-inspect-crop, check-native-terminal-keys, check-watch-terminal-wiring |
 | `Models.swift` | XL | every wire type the phone, the watch and meshd agree on (Agent, AgentEvent, Machine, WatchCommand…) plus the pure logic derived from them, above all… *[serialized — every wire type incl. WatchCommand]* | check-approve-path, check-brand, check-inspect-crop, check-limit-helpers, check-mesh-push, check-session-state, check-usage-alert-identity, check-watch-terminal-wiring |
 | `PowerActions.swift` | S | Shared catalogue for every machine-level action offered by the phone and watch | — |
 | `PtyClient.swift` | S | the phone's end of meshd's `GET /agents/:name/pty` WebSocket: raw pty bytes in, keystrokes out, resize/ping as JSON, reconnect with backoff | — |
@@ -55,10 +56,9 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 
 | file | size | purpose | checks |
 |---|---|---|---|
-| `AccountView.swift` | S | create or sign in to the optional LeSearch AI feedback account | — |
-| `AgentChatView.swift` | L | the transcript chat for one agent session: bubbles, decision cards, artifacts, suggestion chips | — |
+| `AgentChatView.swift` | XL | the transcript chat for one agent session: bubbles, decision cards, artifacts, suggestion chips | — |
 | `AppLock.swift` | S | Biometric gate in front of the app | — |
-| `AppsLibraryView.swift` | M | every app an agent built for you, across every machine, in one list | — |
+| `AppsLibraryView.swift` | M | every web app an agent built for you, across every machine, in one list | — |
 | `BackgroundRefresh.swift` | S | Periodic usage/limit polling while the app is closed | — |
 | `ChatSearchView.swift` | M | search every paired machine's stored Claude Code and Codex conversations (meshd "chatSearch") and resume one as a new session | — |
 | `ContentView.swift` | XL | the phone's tab shell: Machines, attention rows, machine detail, Settings, the daemon-update and Local Network banners | check-event-dismissal |
@@ -66,8 +66,8 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | `FeedbackView.swift` | M | report a problem from the phone: kind, title, what happened in your words, an optional screenshot or recording you pick, an optional contact email, and a… | check-feedback-cloud, check-feedback-redact |
 | `FileBrowserView.swift` | M | browse a machine's filesystem over /files and /fs, open links, read text files | — |
 | `FileViewer.swift` | M | read a file off a machine on the phone: Markdown rendered, HTML shown, code and text with a pinch to size — because most of watching an agent work is reading… | — |
-| `GuidesView.swift` | S | the short how-tos a new owner needs: pairing, letting agents install apps on this phone and watch, granting a Mac, a Linux desktop, overnight agents | — |
-| `LeSearchCloud.swift` | M | send feedback and manage the optional LeSearch AI account with Supabase over URLSession | check-feedback-cloud |
+| `GuidesView.swift` | S | the short how-tos a new owner needs: pairing, granting a Mac, a Linux desktop, overnight agents | — |
+| `LeSearchCloud.swift` | S | send a problem report to Supabase over URLSession, only when the person taps Send | check-feedback-cloud |
 | `LiveActivityController.swift` | M | Runs the live card for whichever session currently deserves one | — |
 | `MachineStatsView.swift` | S | a machine's load at a glance: memory, disk and CPU gauges, a live line of the last minute, the heaviest processes, and how many more agents would fit | — |
 | `MeshRelayApp.swift` | S | Receives the APNs device token and hands it to whoever registered interest | check-phone-input-and-wake |

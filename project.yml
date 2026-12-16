@@ -21,6 +21,10 @@ settings:
     GENERATE_INFOPLIST_FILE: NO
     DEVELOPMENT_TEAM: "B5B87F7AXF"
     CODE_SIGN_STYLE: Automatic
+    # Empty in every normal build, so what ships to the App Store has no way to install
+    # other apps (guideline 2.5.2). scripts/install-owner-build.sh passes MESH_OWNER_BUILD.
+    MESH_EXTRA_CONDITIONS: ""
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(MESH_EXTRA_CONDITIONS)"
 schemes:
   MeshWatch:
     build:
@@ -90,7 +94,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSLocalNetworkUsageDescription: "LeSearch AI connects to your machines over your private network."
         NSMicrophoneUsageDescription: "Dictate commands to your agents."
-        NSSpeechRecognitionUsageDescription: "Turn what you say into text for your agents, on this device."
+        NSSpeechRecognitionUsageDescription: "Turn what you say into text for your agents. It stays on this iPhone when your language supports that; otherwise Apple processes the audio."
         NSFaceIDUsageDescription: "Unlock LeSearch AI so only you can reach your machines."
         NSCameraUsageDescription: "Scan a machine's pairing QR code."
         UIBackgroundModes:

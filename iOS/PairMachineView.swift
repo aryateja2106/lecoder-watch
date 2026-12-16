@@ -54,6 +54,13 @@ struct PairMachineView: View {
                 if added.isEmpty {
                     instructions
                     fields
+                    if !store.machines.contains(where: \.isDemo) {
+                        Section {
+                            Button("Try the demo computer") { store.addDemo(); dismiss() }
+                        } footer: {
+                            Text("No Mac or Linux box at hand? The demo runs on this iPhone with sample sessions.")
+                        }
+                    }
                     if let failure {
                         Section {
                             Label(failure, systemImage: "exclamationmark.triangle")
@@ -340,6 +347,7 @@ struct CopyableCommand: View {
 /// Shown instead of an empty list, because "no machines" is a step, not an error.
 struct NoMachinesView: View {
     var pair: () -> Void
+    var demo: () -> Void
 
     var body: some View {
         ContentUnavailableView {
@@ -349,6 +357,8 @@ struct NoMachinesView: View {
         } actions: {
             Button("Pair a machine", action: pair)
                 .buttonStyle(.borderedProminent)
+            Button("Try the demo computer", action: demo)
+                .buttonStyle(.bordered)
             NavigationLink("How it all fits together") { GuidesView() }
                 .buttonStyle(.bordered)
         }

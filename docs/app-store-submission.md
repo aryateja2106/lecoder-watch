@@ -1,6 +1,10 @@
 # App Store submission
 
-Researched August 2026 against Apple's own guidelines and documentation. Every quoted rule
+Researched August 2026 against Apple's own guidelines and documentation; updated 16 December
+2026 after a full audit (accounts removed, app installing taken out of the store build, demo
+computer added). Before every submission run the two repo checks and the scanner:
+`sh scripts/check-store-build.sh`, `sh scripts/check-demo-machine.sh` and
+`bash ~/.claude/hooks/app-store-compliance-guard.sh .` (or `/app-store-audit`). Every quoted rule
 links to its source. Work top to bottom; the first section is the part that can actually
 get the app rejected.
 
@@ -57,9 +61,10 @@ to provide a demo video or the hardware."
 
 Do all three, belt and braces:
 
-- [ ] **A Demo Host** that appears in the machine list with no pairing, exercising every
-      feature: canned agent alerts, an answerable question, a scripted terminal session, a
-      recorded screen stream, and the trackpad.
+- [x] **The demo computer** (`Shared/DemoMachine.swift`): "Try the demo computer" on the
+      empty Machines tab or the pair sheet. No pairing, no network. An answerable question, a
+      second one that arrives after half a minute, sample terminals, files, and a screen that
+      follows the trackpad and typing. The watch shows the same demo through the phone.
 - [ ] **A live throwaway host** kept up for the whole review window, with its pairing code
       in the review notes so a reviewer can drive the real product.
 - [ ] **An unlisted demo video**, 2–3 minutes, showing the curl install on a real Mac through
@@ -77,54 +82,76 @@ submission, so it is on the record.
 Hiding screen control behind a flag to sneak past review is itself a violation, and a
 developer-account-level risk under 2.3.1(b).
 
-### Review notes template
+### Review notes (paste into App Store Connect, fill the two blanks)
 
-1. **What it is** — "A client for the user's own Mac and Linux computers. It is a generic
-   mirror of the host device; it does not mirror or resell any specific third-party software
-   or service."
-2. **How to test without a machine** — "Tap Demo Host on first launch. No pairing needed. It
-   exercises every feature: agent alerts, answering an agent, a live terminal session, and
-   remote screen view and control."
-3. **How to test for real** — the live pairing code and the exact curl command.
-4. **Demo video URL.**
-5. **2.5.2 statement** — "The app contains no interpreter and downloads no code. All
-   execution occurs on the user's own computer; the app transmits keystrokes and receives
-   rendered output, as any SSH or VNC client does."
-6. **4.2.7 statement** — quote the "generic mirror" conditional and assert we fall outside it.
-7. **4.7 statement** — "The app offers no software; any AI agent is the user's own, installed
-   and run by the user on their own machine."
-8. **Prior-approval request** for the demo mode, per 2.1(a).
-9. **Notification and background behaviour**, including expected watch suspend/resume.
+```text
+1. WHAT IT IS
+A client for the user's own Mac and Linux computers. It is a generic mirror of the host
+device; it does not mirror or resell any specific third-party software or service.
 
-## Privacy — the easy win
+2. HOW TO TEST WITHOUT A COMPUTER
+Open the app > Machines > "Try the demo computer". No pairing, sign-in or network needed.
+- "Needs you" shows a sample agent waiting for permission: tap Continue, or Open session
+  and pick an answer.
+- After about 30 seconds a second sample agent asks a question; if notifications are
+  allowed a banner appears.
+- Terminal tab: open a session, read it, type into it, start a new one, browse files.
+- Machines > demo-mac > screen: move the pointer, click and type; the picture follows.
+- Apple Watch: open the app with the iPhone app open; it shows the same demo.
+We request approval for this built-in demo mode under guideline 2.1(a). The app needs
+software running on the user's own computer, which we cannot supply as an account.
 
-We can honestly answer **Data Not Collected** for every category.
-[Apple's definition](https://developer.apple.com/app-store/app-privacy-details/):
+3. HOW TO TEST WITH A REAL COMPUTER
+Demo video: <URL>
+Live test machine and pairing code: <address, code, valid until>
 
-> "'Collect' refers to transmitting data off the device in a way that allows you and/or your
-> third-party partners to access it for a period longer than what is necessary to service the
-> transmitted request in real time." … "Data that is processed only on device is not
-> 'collected'."
+4. ACCOUNTS AND PURCHASES
+There are no accounts and nothing to buy.
 
-The *apps* transmit nothing anywhere, so Data Not Collected holds. The daemon is a
-different, disclosed story: meshd sends one anonymized heartbeat a day (version, platform,
-uptime, coarse counters, random install id), `MESHD_TELEMETRY=off` silences it, and the
-privacy page documents it. Say it plainly in the listing: *No accounts. No servers of ours
-in the data path. The apps collect nothing — Data Not Collected. The daemon's optional
-daily heartbeat is disclosed on the privacy page and `MESHD_TELEMETRY=off` turns it off.*
-Never write "no telemetry" — that claim was retired when the heartbeat shipped.
+5. GUIDELINE 2.5.2 / 4.7
+The app contains no interpreter, downloads no code and cannot install apps. Everything runs
+on the user's own computer; the app sends keystrokes and receives text and pictures, as any
+SSH or VNC client does. Web apps in the Apps tab open in Safari from the user's computer.
 
-**The apps' Data Not Collected answer becomes false the moment we add a hosted relay,
-crash reporting, or an analytics SDK to the apps.** A cloud relay is a
-[roadmap](../ROADMAP.md) non-goal today; if that stance ever changes, revisit this answer
-before shipping the change.
+6. GUIDELINE 4.2.7
+The app mirrors the host device generally (terminal, files, whole screen), not specific
+software. Pairing starts on the user's own computer.
 
-- [ ] **Privacy policy in two places** — 5.1.1(i) requires it in App Store Connect metadata
-      *and* "within the app in an easily accessible manner". A Settings › Privacy Policy row
-      is a five-minute fix and a common avoidable rejection. `web/privacy.html` exists.
-- [ ] **`PrivacyInfo.xcprivacy` on both the iOS and watchOS targets**:
-      `NSPrivacyTracking=false`, empty `NSPrivacyTrackingDomains`, empty
-      `NSPrivacyCollectedDataTypes`, and `NSPrivacyAccessedAPITypes` for what we use —
+7. DATA
+The app sends us nothing on its own. Settings > Report a problem sends a report only when
+the user taps Send; the screen lists what is sent. Privacy policy: Settings > Privacy policy.
+
+8. EXTERNAL SERVICES
+Apple Push Notification service (alerts sent by the user's own computer) and Supabase
+(stores problem reports).
+```
+
+## Privacy — what the label must say
+
+**Not "Data Not Collected".** That was right until Report a problem started sending reports to
+our database (0.8). Apple lets a feedback form go undeclared only when it meets every point
+of its [optional disclosure](https://developer.apple.com/app-store/app-privacy-details/) list,
+including showing the user's name in the form, and ours does not. So the App Store Connect
+answers must match `iOS/PrivacyInfo.xcprivacy`:
+
+| Data type | Why | Linked to the user | Tracking |
+|---|---|---|---|
+| Contact Info: Email Address | optional contact e-mail in a report | yes | no |
+| User Content: Customer Support | the report itself | yes | no |
+| User Content: Photos or Videos | a screenshot or recording the user picks | yes | no |
+| Diagnostics: Other Diagnostic Data | the redacted diagnostic bundle | yes | no |
+
+Purpose for all four: App Functionality. Nothing else is collected by the apps. The daemon is
+separate software with its own disclosed heartbeat (`MESHD_TELEMETRY=off` stops it); never
+write "no telemetry". Adding analytics, crash reporting or a relay to the apps changes this
+table: change the label, the manifest and `web/privacy.html` before shipping it.
+
+- [x] **Privacy policy in two places** (in the app: Settings › Privacy policy; App Store
+      Connect still needs the URL https://mesh.lesearch.ai/privacy) — 5.1.1(i) requires it in App Store Connect metadata
+      *and* "within the app in an easily accessible manner".
+- [x] **`PrivacyInfo.xcprivacy` on the iOS, watch and widget targets**:
+      `NSPrivacyTracking=false`, empty `NSPrivacyTrackingDomains`, the four collected types
+      above on iOS and none elsewhere, and `NSPrivacyAccessedAPITypes` for what we use —
       almost certainly UserDefaults **CA92.1**, plus FileTimestamp **C617.1** if we cache
       scrollback or frames, DiskSpace **E174.1** if we check free space, and SystemBootTime
       **35F9.1** if elapsed-time clocks are used (they are, for the connection grace window).
@@ -135,9 +162,10 @@ before shipping the change.
       questionnaire on every build.
       **Re-evaluate if we ever roll our own crypto** — a custom pairing handshake or our own
       framing over a raw socket could push us out of the exemption.
-- [ ] **No accounts.** 5.1.1(v): apps with account creation must offer in-app account
+- [x] **No accounts** (removed 16 December 2026; `check-store-build.sh` keeps it so).
+      5.1.1(v): apps with account creation must offer in-app account
       deletion. Having no accounts avoids that entirely, and trivially satisfies 4.2.7(c) if
-      it is ever applied. Do not add accounts before launch.
+      it is ever applied.
 
 ## Assets
 
@@ -199,6 +227,9 @@ xcrun simctl io booted recordVideo --codec h264 --mask black ~/shots/raw.mov
 ```bash
 ffmpeg -i raw.mov -f lavfi -i anullsrc=channel_layout=stereo:sample_rate=44100 -vf "scale=886:1920:force_original_aspect_ratio=decrease,pad=886:1920:(ow-iw)/2:(oh-ih)/2,fps=30" -c:v libx264 -profile:v high -level 4.0 -b:v 11M -maxrate 12M -bufsize 24M -pix_fmt yuv420p -c:a aac -b:a 256k -ar 44100 -ac 2 -shortest -t 28 preview-69.mp4
 ```
+
+**Dates to plan for:** builds made with the iOS 27 SDK and iPhone Duo screenshots are required
+from 1 April 2027. Answer the updated age-rating questionnaire before the next submission.
 
 Upload screenshots **serially** — uploading many at once is a known cause of
 `IMAGE_TOOL_FAILURE`. Scrub any TestFlight chrome, debug banners or staging hostnames from

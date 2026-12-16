@@ -174,7 +174,10 @@ and say so.
 answered anyone who could reach it. It now wants the same token as the daemon; the app
 sends it as a cookie. A phone app older than 0.6 loses Terminal mode until it updates.
 
-**Built apps, honestly.** A native app needs an Apple developer account and an iPhone in
+**Built apps, honestly.** The App Store build lists web apps only: Apple does not allow an
+app that installs other apps (guideline 2.5.2). Installing native builds from the phone
+needs the owner build, `sh scripts/install-owner-build.sh`, signed by you for your own
+iPhone. There, a native app needs an Apple developer account and an iPhone in
 Developer Mode that was paired with a Mac once. After that it installs without a cable:
 `mesh apps ota --enable` puts the machine's install links on its Tailscale name, and the
 Install button on the phone hands the link to iOS itself, from anywhere on your tailnet.
@@ -197,8 +200,8 @@ The daemon sends one anonymized heartbeat per day: its version, its platform, it
 uptime in hours, coarse feature counters (how many hook events landed this week, by
 level, as numbers), and a random install id generated once on first send. That is the
 whole list — no commands, no keystrokes, no terminal or screen content, no hostnames,
-no paths, and nothing that identifies you. The apps never send anything at all; their
-App Store label is "Data Not Collected" and stays that way.
+no paths, and nothing that identifies you. The apps send us nothing on their own; the one
+thing that reaches us is a problem report you write and tap Send on.
 
 Turn it off with `MESHD_TELEMETRY=off` in the daemon's environment (set it when you
 run the installer and it is carried into the service). The daemon works identically

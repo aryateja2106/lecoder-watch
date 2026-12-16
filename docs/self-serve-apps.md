@@ -1,5 +1,9 @@
 # Self-serve apps: describe it on any device, build it on your Mac, run it everywhere
 
+> **Owner builds only (2026-12-16).** Guideline 2.5.2 forbids an app that installs other
+> apps, so the App Store and TestFlight builds open web apps and nothing more. Everything
+> below about installing native builds applies to `sh scripts/install-owner-build.sh`.
+
 Written 2026-09-08 from Arya's brief. Direction, not a spec; the spec comes when this is
 scheduled.
 

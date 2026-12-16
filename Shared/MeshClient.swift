@@ -32,6 +32,10 @@ struct MeshClient {
         capabilities?.contains(capability) ?? false
     }
 
+    /// Set once at launch by `DemoMachine.install()`. Returns nil for every real machine;
+    /// a hook rather than a direct call so this file still compiles on its own in the checks.
+    static var answerLocally: ((Machine, _ path: String, _ method: String, _ body: Data?) throws -> Data?)?
+
     enum MeshError: Error {
         case badURL, http(Int), decode
         /// The daemon did not advertise the named capability, so the call was
@@ -93,6 +97,7 @@ struct MeshClient {
     /// address fails a daemon's 5xx outranks a later transport error for the same reason.
     private func requestFrame(_ path: String, method: String = "GET",
                               body: Data? = nil) async throws -> (data: Data, response: HTTPURLResponse?) {
+        if let data = try Self.answerLocally?(machine, path, method, body) { return (data, nil) }
         guard !machine.baseURLs.isEmpty else {
             throw MeshError.badURL
         }
@@ -504,6 +509,7 @@ struct MeshClient {
         return try JSONDecoder().decode(MeshAppList.self, from: data).apps
     }
 
+    #if MESH_OWNER_BUILD
     /// `target`: "device" (this phone's paired iPhone, via devicectl) or "sim".
     @discardableResult
     func installMeshApp(slug: String, target: String) async throws -> MeshAppInstallResult {
@@ -511,6 +517,7 @@ struct MeshClient {
         let data = try await request("/built-apps/\(Self.pathSegment(slug))/install", method: "POST", body: body)
         return try JSONDecoder().decode(MeshAppInstallResult.self, from: data)
     }
+    #endif
 
     /// Register this phone's APNs device token so meshd can push alerts directly.
     func registerPush(deviceToken: String) async throws {

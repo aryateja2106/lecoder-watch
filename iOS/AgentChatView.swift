@@ -79,12 +79,14 @@ enum ArtifactSentinel {
     private static let pwaReady = #"<!--\s*PWA_READY\s+slug=["']([^"']+)["']\s+name=["']([^"']+)["']\s+url=["']([^"']+)["']\s*-->"#
 
     static func scan(_ text: String) -> AgentArtifact? {
+        #if MESH_OWNER_BUILD
         if let range = text.range(of: appReady, options: .regularExpression) {
             let tag = String(text[range])
             let slug = attribute(tag, "slug") ?? "app"
             let name = attribute(tag, "name") ?? "New App"
             return AgentArtifact(title: name, kind: .nativeApp, slug: slug, url: nil)
         }
+        #endif
         if let range = text.range(of: pwaReady, options: .regularExpression) {
             let tag = String(text[range])
             let slug = attribute(tag, "slug") ?? "app"
@@ -219,6 +221,26 @@ struct AgentChatView: View {
     /// hook fired: the trust-folder prompt never posts one and still needs answering.
     private var menu: AgentMenu? { AgentMenu.parse(lines: rawLines) }
 
+    /// Owner builds only (see AppsLibraryView.swift). The store build has no installer, and
+    /// never produces a native artifact to call this with.
+    private func install(_ artifact: AgentArtifact) async throws -> MeshAppInstallResult {
+        #if MESH_OWNER_BUILD
+        // Wireless first: when the machine serves this app's .ipa over HTTPS,
+        // iOS installs it itself from the itms-services link — from anywhere on
+        // the tailnet, no cable. Otherwise the machine pushes it over devicectl.
+        let client = store.client(for: machine)
+        if let row = try? await client.meshApps().first(where: { $0.slug == artifact.slug }),
+           let raw = row.install, let url = URL(string: raw) {
+            let opened = await UIApplication.shared.open(url)
+            return MeshAppInstallResult(ok: opened, error: opened ? nil : "Couldn't open the installer link.",
+                                        detail: "iOS is asking to install \(artifact.title).")
+        }
+        return try await client.installMeshApp(slug: artifact.slug, target: "device")
+        #else
+        return MeshAppInstallResult(ok: false, error: "This build cannot install apps.", detail: nil)
+        #endif
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             agentBanner
@@ -328,19 +350,7 @@ struct AgentChatView: View {
                     // exists in the former.
                     UIApplication.shared.open(url)
                 },
-                onInstall: {
-                    // Wireless first: when the machine serves this app's .ipa over HTTPS,
-                    // iOS installs it itself from the itms-services link — from anywhere on
-                    // the tailnet, no cable. Otherwise the machine pushes it over devicectl.
-                    let client = store.client(for: machine)
-                    if let row = try? await client.meshApps().first(where: { $0.slug == artifact.slug }),
-                       let raw = row.install, let url = URL(string: raw) {
-                        let opened = await UIApplication.shared.open(url)
-                        return MeshAppInstallResult(ok: opened, error: opened ? nil : "Couldn't open the installer link.",
-                                                    detail: "iOS is asking to install \(artifact.title).")
-                    }
-                    return try await client.installMeshApp(slug: artifact.slug, target: "device")
-                }
+                onInstall: { try await install(artifact) }
             )
         }
         .sheet(isPresented: $showingVoiceInput) {

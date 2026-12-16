@@ -12,7 +12,9 @@
 | `recordings/` | 1 files | docs/recordings/ — drop zone for screen recordings Arya shares so an agent can watch a bug or a flow |
 | `screenshots/` | 6 files | docs/screenshots/ — the five app-store-style screenshots shown at the top of the main README |
 | `sdlc/` | 22 files | docs/sdlc/ — the lifecycle teaching site: the AI-native playbook explained with this repo's own files, plus the ordered blocks |
+| `security/` | 1 files |  |
 | `shots/` | 3 files | docs/shots/ — dated proof screenshots from individual work sessions, one folder per day |
+| `triage/` | 1 files |  |
 | `AGENTS.md` | S | docs/ — every written explanation of the product: the spec, how-to guides, decisions, release plans and dated history |
 | `CLI-FIRST-ROADMAP.md` | S | CLI-first roadmap — mesh as the product |
 | `CODEBASE-SURVEY.md` | S | Codebase survey — what to keep from the 12 LeCoder/LeSearch folders |
