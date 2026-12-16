@@ -465,8 +465,22 @@ final class RemoteScreenModel: ObservableObject {
         pendingPointer = nil
     }
 
-    func dragBegan() { send([.hold]) }
-    func dragEnded() { send([.release]) }
+    /// The Mac's left button is down because of this screen, and only `.release` lifts it.
+    private var holding = false
+
+    func dragBegan() {
+        guard !inputBlocked else { flash(staleNote); return }
+        holding = true
+        post([.hold])
+    }
+
+    /// Never held back by a stalled picture, and tried again when the network drops it: a
+    /// lost release leaves the Mac dragging whatever the pointer crosses next.
+    func dragEnded() {
+        guard holding else { return }
+        holding = false
+        post([.release], attempts: 5)
+    }
 
     func scroll(_ delta: CGSize) {
         // `true` is the sign this has always shipped with — the picture follows the
@@ -483,10 +497,17 @@ final class RemoteScreenModel: ObservableObject {
 
     func send(_ events: [InputEvent]) {
         guard !inputBlocked else { flash(staleNote); return }
+        post(events)
+    }
+
+    private func post(_ events: [InputEvent], attempts: Int = 1) {
         let previous = sendChain
         sendChain = Task { [client] in
             await previous?.value
-            try? await client.input(events)
+            for attempt in 1...attempts {
+                if (try? await client.input(events)) != nil { return }
+                if attempt < attempts { try? await Task.sleep(for: .seconds(1)) }
+            }
         }
     }
 
@@ -870,7 +891,7 @@ struct RemoteScreenView: View {
         // Cleared on the way out, and only here: a phone that never sleeps again after
         // you leave this view is a worse bug than the dim.
         .onAppear { remote.start(); UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { remote.stop(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear { remote.dragEnded(); remote.stop(); UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     // MARK: Screen, pointer, gestures
@@ -937,7 +958,7 @@ struct RemoteScreenView: View {
                     onTertiaryTap: { remote.click("middle") },
                     onZoom: { scale, location in remote.pinch(scale: scale, at: location, container: size) },
                     onDragBegan: { if !chromeHidden, remote.dragMode == .pointer { remote.dragBegan() } },
-                    onDragEnded: { if !chromeHidden, remote.dragMode == .pointer { remote.dragEnded() } },
+                    onDragEnded: { remote.dragEnded() },
                     onGestureEnded: { remote.gestureEnded() },
                 )
 

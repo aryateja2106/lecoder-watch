@@ -313,7 +313,7 @@ struct NativeTerminalScreen: View {
             try await client.send(agent: session.name, text: text, key: key, pane: initialPane)
             refusal = nil
         } catch {
-            refusal = "Not delivered: \(error.localizedDescription)"
+            refusal = "Not delivered: \((error as? MeshClient.MeshError)?.reason ?? error.localizedDescription)"
         }
         await refresh()
     }

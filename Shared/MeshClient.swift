@@ -351,7 +351,7 @@ struct MeshClient {
     /// List a directory on the machine. `nil` path = the daemon's home directory.
     func fsList(path: String? = nil) async throws -> FsListing {
         let query = path.map {
-            "?path=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? $0)"
+            "?path=\($0.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? $0)"
         } ?? ""
         let data = try await request("/fs\(query)")
         return try JSONDecoder().decode(FsListing.self, from: data)
@@ -359,14 +359,14 @@ struct MeshClient {
 
     /// Read a text file off the machine, capped at `max` bytes (the daemon says when it cut).
     func fsRead(path: String, max: Int = 65536) async throws -> FsFile {
-        let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? path
+        let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? path
         let data = try await request("/fs/read?path=\(encoded)&max=\(max)")
         return try JSONDecoder().decode(FsFile.self, from: data)
     }
 
     /// Write a small text file on the machine (parents created; never over an existing file).
     func fsWrite(path: String, text: String) async throws {
-        let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? path
+        let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? path
         _ = try await request("/fs/write?path=\(encoded)&mkdirs=1", method: "POST", body: Data(text.utf8))
     }
 
@@ -626,7 +626,7 @@ struct MeshClient {
     func resumable(cwd: String) async throws -> ResumableList {
         guard supports("handoff") else { throw MeshError.unsupported("handoff") }
         guard cwd.hasPrefix("/") else { throw MeshError.badURL }
-        let enc = cwd.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? cwd
+        let enc = cwd.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? cwd
         let data = try await request("/resumable?cwd=\(enc)")
         return try JSONDecoder().decode(ResumableList.self, from: data)
     }
@@ -644,19 +644,11 @@ struct MeshClient {
 
     // MARK: - Chat search (capability "chatSearch")
 
-    /// `.urlQueryAllowed` keeps `&`, `=` and `+`, which is right for a whole query and
-    /// wrong for one value: "c++" would arrive as "c  " and "a&b" as "a".
-    private static let queryValueAllowed: CharacterSet = {
-        var set = CharacterSet.urlQueryAllowed
-        set.remove(charactersIn: "&=+#")
-        return set
-    }()
-
     /// This machine's own matches. `federate=0` because the phone asks every machine
     /// itself; letting each one fan out too would list every peer's hits twice.
     func searchChats(_ q: String, limit: Int = 20) async throws -> [ChatSearchHit] {
         guard supports("chatSearch") else { throw MeshError.unsupported("chatSearch") }
-        let enc = q.addingPercentEncoding(withAllowedCharacters: Self.queryValueAllowed) ?? q
+        let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryValueAllowed) ?? q
         let data = try await request("/sessions/search?q=\(enc)&limit=\(limit)&federate=0")
         return try JSONDecoder().decode(ChatSearchResults.self, from: data).results
     }

@@ -8,18 +8,18 @@
 
 | method | path | auth | where |
 |---|---|---|---|
-| GET | `/a/*` | none | server.ts:1346 |
-| ANY | `/agents` | token | server.ts:1422 |
-| DELETE | `/agents/:x` | token | server.ts:1502 |
-| GET | `/agents/:x/chat` | token | server.ts:1472 |
+| GET | `/a/*` | none | server.ts:1375 |
+| ANY | `/agents` | token | server.ts:1451 |
+| DELETE | `/agents/:x` | token | server.ts:1531 |
+| GET | `/agents/:x/chat` | token | server.ts:1501 |
 | POST | `/agents/:x/handoff` | token | handoff.ts:287 |
-| GET | `/agents/:x/output` | token | server.ts:1479 |
-| GET | `/agents/:x/panes` | token | server.ts:1459 |
-| POST | `/agents/:x/panes` | token | server.ts:1463 |
-| DELETE | `/agents/:x/panes/:x` | token | server.ts:1497 |
+| GET | `/agents/:x/output` | token | server.ts:1508 |
+| GET | `/agents/:x/panes` | token | server.ts:1488 |
+| POST | `/agents/:x/panes` | token | server.ts:1492 |
+| DELETE | `/agents/:x/panes/:x` | token | server.ts:1526 |
 | GET | `/agents/:x/resumable` | token | handoff.ts:281 |
-| POST | `/agents/:x/send` | token | server.ts:1491 |
-| POST | `/agents/new` | token | server.ts:1506 |
+| POST | `/agents/:x/send` | token | server.ts:1520 |
+| POST | `/agents/new` | token | server.ts:1535 |
 | GET | `/apps` | token | input.ts:530 |
 | POST | `/apps` | token | input.ts:534 |
 | GET | `/built-apps` | token | apps.ts:293 |
@@ -31,8 +31,8 @@
 | GET | `/displays` | token | input.ts:501 |
 | GET | `/doctor` | token | doctor.ts:123 |
 | POST | `/doctor/fix` | token | doctor.ts:124 |
-| GET | `/events` | token | server.ts:1424 |
-| POST | `/events` | token | server.ts:1425 |
+| GET | `/events` | token | server.ts:1453 |
+| POST | `/events` | token | server.ts:1454 |
 | GET | `/exposures` | token | redact.ts:264 |
 | POST | `/exposures/:x` | token | redact.ts:274 |
 | POST | `/exposures/record` | token | redact.ts:265 |
@@ -42,13 +42,13 @@
 | POST | `/fs/move` | token | files.ts:175 |
 | GET | `/fs/read` | token | files.ts:116 |
 | POST | `/fs/write` | token | files.ts:121 |
-| ANY | `/health` | none | server.ts:1334 |
+| ANY | `/health` | none | server.ts:1363 |
 | GET | `/input` | token | input.ts:474 |
 | POST | `/input` | token | input.ts:477 |
-| POST | `/kb` | token | server.ts:1440 |
-| PUT | `/kb` | token | server.ts:1440 |
-| GET | `/kb/:x/:x` | token | server.ts:1454 |
-| GET | `/kb/search` | token | server.ts:1444 |
+| POST | `/kb` | token | server.ts:1469 |
+| PUT | `/kb` | token | server.ts:1469 |
+| GET | `/kb/:x/:x` | token | server.ts:1483 |
+| GET | `/kb/search` | token | server.ts:1473 |
 | POST | `/la/token` | token | push.ts:458 |
 | POST | `/open` | token | input.ts:519 |
 | POST | `/pair/claim` | none | pair.ts:109 |
@@ -63,13 +63,13 @@
 | POST | `/sessions/mirror-peers` | token | sessions.ts:426 |
 | GET | `/sessions/mirror-token` | token | sessions.ts:423 |
 | GET | `/sessions/search` | token | sessions.ts:441 |
-| ANY | `/stats` | token | server.ts:1420 |
+| ANY | `/stats` | token | server.ts:1449 |
 | POST | `/system` | token | input.ts:557 |
-| ANY | `/tailnet` | token | server.ts:1421 |
-| ANY | `/usage` | token | server.ts:1423 |
+| ANY | `/tailnet` | token | server.ts:1450 |
+| ANY | `/usage` | token | server.ts:1452 |
 | GET | `/volume` | token | input.ts:562 |
 | POST | `/volume` | token | input.ts:562 |
-| POST | `/wake` | token | server.ts:1410 |
+| POST | `/wake` | token | server.ts:1439 |
 
 ### `meshd/cmux-bridge.ts` (its own listener)
 
@@ -119,12 +119,12 @@ The daemon advertises these strings on `/health`; the phone and watch gate featu
 | `paste` | MeshClient.swift:325, RemoteScreenView.swift:111 | yes |
 | `captureJoin` | MeshClient.swift:305, WatchMeshStore.swift:581 | yes |
 | `redact` | ExposedSecretsScreen.swift:43, ExposedSecretsScreen.swift:84 | no |
-| `chat` | WatchMeshStore.swift:605, TerminalView.swift:888 | no |
+| `chat` | WatchMeshStore.swift:605, TerminalView.swift:901 | no |
 | `apps` | TerminalView.swift:111 | no |
 | `handoff` | MeshClient.swift:618, MeshClient.swift:627, MeshClient.swift:639 | no |
 | `brain` | — (nothing gates it) | no |
 | `captureAnsi` | MeshClient.swift:300 | no |
-| `chatSearch` | MeshClient.swift:658, MeshClient.swift:667 | no |
+| `chatSearch` | MeshClient.swift:650, MeshClient.swift:659 | no |
 | `pty` | NativeTerminalScreen.swift:146 | no |
 | `sessions` | — (nothing gates it) | no |
 

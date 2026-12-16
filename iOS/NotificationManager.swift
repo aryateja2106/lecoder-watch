@@ -156,9 +156,7 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
         case .waiting:
             return .needsAttention
         default:
-            let text = title.lowercased()
-            return (text.contains("needs attention") || text.contains("needs input"))
-                ? .needsAttention : .turnEnd
+            return titleAsksForAttention(title) ? .needsAttention : .turnEnd
         }
     }
 

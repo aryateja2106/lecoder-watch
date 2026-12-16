@@ -17,6 +17,12 @@ each entry as you ship the slice, not at release time.
 - **The App Store and TestFlight app no longer installs other apps.** Apple does not allow it.
   Web apps still open from the Apps tab; `scripts/install-owner-build.sh` puts a version with
   app installs on your own iPhone.
+- **When something did not work, the app now says so.** A reply to a pane that has closed, a
+  session that never started, a split with no room, a pane that could not be closed and a
+  failed "Send to Mac clipboard" all used to look like success; each now shows the reason, and
+  the watch keeps your clipboard draft. Closing a pane can only close one in the session you
+  are looking at. "Needs attention" banners stay until you answer, lifting your finger always
+  lets go of the Mac's mouse button, and folders with `+` or `&` in their name open.
 - **Find any past agent conversation, and pick it up.** Search every Claude Code and Codex
   conversation on every machine by what was said in it — from the phone (Terminal → the
   magnifying glass), from the CLI (`mesh sessions search "voice input"`), or from an agent

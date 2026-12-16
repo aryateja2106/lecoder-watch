@@ -422,17 +422,24 @@ final class RemoteControl: ObservableObject {
         return reply.flatMap { try? JSONDecoder().decode(String.self, from: $0) }
     }
 
-    func pushClipboard(_ text: String) {
-        guard !viaRelay else {
-            WatchLink.shared.send(WatchCommand(kind: .clipboard, host: machine.host, agent: nil,
-                                               text: text, key: nil))
-            note = "copied to Mac"
-            return
+    /// Returns nil once the Mac has the text, or why it does not, so the sheet that owns
+    /// the draft can keep it.
+    func pushClipboard(_ text: String) async -> String? {
+        var failure: String?
+        if viaRelay {
+            let ack = await WatchLink.shared.acknowledge(
+                WatchCommand(kind: .clipboard, host: machine.host, agent: nil, text: text, key: nil))
+            if case .failed(let why) = ack { failure = why }
+        } else {
+            do {
+                try await client.setClipboard(text)
+            } catch {
+                failure = (error as? MeshClient.MeshError)?.reason ?? "no answer from \(machine.host)"
+            }
         }
-        Task {
-            try? await client.setClipboard(text)
-            note = "copied to Mac"
-        }
+        note = failure.map { "clipboard failed — \($0)" } ?? "copied to Mac"
+        WKInterfaceDevice.current().play(failure == nil ? .success : .failure)
+        return failure
     }
 }
 
@@ -1625,6 +1632,8 @@ private struct TypeSheet: View {
     @ObservedObject var remote: RemoteControl
     @Binding var presented: Bool
     @State private var text = ""
+    @State private var copying = false
+    @State private var copyFailure: String?
 
     var body: some View {
         NavigationStack {
@@ -1646,13 +1655,23 @@ private struct TypeSheet: View {
                 }
                 .disabled(text.isEmpty)
                 Button("Send to Mac clipboard") {
-                    remote.pushClipboard(text)
-                    text = ""
-                    presented = false
+                    copying = true
+                    Task {
+                        copyFailure = await remote.pushClipboard(text)
+                        copying = false
+                        guard copyFailure == nil else { return }
+                        text = ""
+                        presented = false
+                    }
                 }
                 .font(.caption2)
                 .disabled(text.isEmpty)
+                if let copyFailure {
+                    Text("Not copied — \(copyFailure)")
+                        .font(.caption2).foregroundStyle(.orange)
+                }
             }
+            .disabled(copying)
             .padding()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { presented = false } }
