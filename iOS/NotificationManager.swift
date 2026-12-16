@@ -133,7 +133,10 @@ final class NotificationManager: NSObject, ObservableObject, UNUserNotificationC
 
     func evaluate(_ snapshot: MeshSnapshot, pinned: [PinnedLimitSession]) {
         evaluateReachability(snapshot.machines)
-        evaluateUsage(snapshot.usage, pinned: pinned)
+        // The demo computer's limits are sample numbers: shown, never alerted on.
+        if !snapshot.machines.allSatisfy({ $0.config?.isDemo == true }) {
+            evaluateUsage(snapshot.usage, pinned: pinned)
+        }
         // The push lane, retroactively: a banner APNs already delivered cannot be
         // stopped, but it can be taken down. Runs every poll so a lane switched off in
         // Settings stops accumulating within seconds instead of at the next launch.

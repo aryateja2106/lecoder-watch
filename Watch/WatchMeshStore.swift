@@ -247,9 +247,11 @@ final class WatchMeshStore: ObservableObject {
     /// rotated on the Mac, and a 401 quietly demotes every screen to the slow relay.
     private func adoptConfigs(from snap: MeshSnapshot) {
         let configs = snap.machines.compactMap(\.config)
-        guard !configs.isEmpty else { return }
-        var merged = machines
-        var changed = false
+        // Real machines stay when a snapshot lacks them; the demo computer exists only while
+        // the phone shows it.
+        var merged = configs.contains(where: \.isDemo) ? machines : machines.filter { !$0.isDemo }
+        var changed = merged.count != machines.count
+        guard !configs.isEmpty || changed else { return }
         for config in configs {
             if let idx = merged.firstIndex(where: { $0.host == config.host }) {
                 if merged[idx] != config { merged[idx] = config; changed = true }

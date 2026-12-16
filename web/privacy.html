@@ -152,6 +152,14 @@ footer a:hover{color:var(--ink)}
     open it, and the watch complication still keeps its count.
   </p>
 
+  <h2>Dictation</h2>
+  <p>
+    If you speak instead of type, Apple's speech recognition turns it into text. When your
+    iPhone supports your language offline, the audio stays on the phone; otherwise Apple
+    processes it under its own privacy policy. We never receive the audio. The text goes to
+    your machine when you send it.
+  </p>
+
   <h2>What stays on your devices</h2>
   <ul>
     <li>Paired machine names, addresses and access tokens.</li>
@@ -178,9 +186,11 @@ footer a:hover{color:var(--ink)}
     is exactly this: the kind (bug / idea / other), your title and note, the app version
     and build, the device model and iOS version, a contact e-mail if you typed one, a
     screenshot or screen recording if you picked one yourself, and — when the toggle is on
-    — a diagnostic bundle (recent event titles, machine names and daemon versions, the last
-    error the app saw) that the phone redacts first: anything shaped like a key or token is
-    replaced by its kind before the bundle exists. Tokens, file contents and screen frames
+    — a diagnostic bundle that the phone redacts first: anything shaped like a key or token is
+    replaced by its kind before the bundle exists. The bundle holds your machines' names and
+    daemon versions, the names and states of their agent sessions, the last error the app
+    saw, and up to 50 recent alerts with their titles and the first 160 characters of their
+    text, which can quote what an agent was doing. Switch either part off above the button. Tokens, file contents and screen frames
     never leave the phone this way; the app cannot capture a screenshot by itself.
   </p>
   <p>

@@ -110,16 +110,16 @@ The daemon advertises these strings on `/health`; the phone and watch gate featu
 | `push` | — (nothing gates it) | no |
 | `pair` | — (nothing gates it) | no |
 | `doctor` | — (nothing gates it) | no |
-| `wake` | MeshStore.swift:966 | no |
+| `wake` | MeshStore.swift:968 | no |
 | `screenRegion` | MeshClient.swift:242, RemoteView.swift:329, RemoteScreenView.swift:110 | yes |
 | `openUrl` | MeshClient.swift:579 | yes |
 | `power` | MeshClient.swift:562, ContentView.swift:668 | yes |
 | `laPush` | MeshClient.swift:597 | yes |
 | `sessionStatus` | — (nothing gates it) | yes |
 | `paste` | MeshClient.swift:325, RemoteScreenView.swift:111 | yes |
-| `captureJoin` | MeshClient.swift:305, WatchMeshStore.swift:579 | yes |
+| `captureJoin` | MeshClient.swift:305, WatchMeshStore.swift:581 | yes |
 | `redact` | ExposedSecretsScreen.swift:43, ExposedSecretsScreen.swift:84 | no |
-| `chat` | WatchMeshStore.swift:603, TerminalView.swift:885 | no |
+| `chat` | WatchMeshStore.swift:605, TerminalView.swift:888 | no |
 | `apps` | TerminalView.swift:111 | no |
 | `handoff` | MeshClient.swift:618, MeshClient.swift:627, MeshClient.swift:639 | no |
 | `brain` | — (nothing gates it) | no |
@@ -134,23 +134,23 @@ The daemon advertises these strings on `/health`; the phone and watch gate featu
 
 | command | handled in MeshStore |
 |---|---|
-| `.refresh` | MeshStore.swift:1106 |
-| `.agentSend` | MeshStore.swift:1111 |
-| `.agentOutput` | MeshStore.swift:1138 |
-| `.screenPeek` | MeshStore.swift:1145 |
-| `.newAgent` | MeshStore.swift:1160 |
-| `.newPane` | MeshStore.swift:1172 |
-| `.killAgent` | MeshStore.swift:1118 |
-| `.killPane` | MeshStore.swift:1128 |
-| `.input` | MeshStore.swift:1179 |
-| `.volume` | MeshStore.swift:1186 |
-| `.clipboard` | MeshStore.swift:1192 |
-| `.system` | MeshStore.swift:1198 |
-| `.readClipboard` | MeshStore.swift:1219 |
-| `.inputStatus` | MeshStore.swift:1269 |
-| `.listApps` | MeshStore.swift:1253 |
-| `.activateApp` | MeshStore.swift:1258 |
-| `.listDisplays` | MeshStore.swift:1264 |
-| `.readPhoneClipboard` | MeshStore.swift:1224 |
-| `.openURL` | MeshStore.swift:1235 |
-| `.fsList` | MeshStore.swift:1248 |
+| `.refresh` | MeshStore.swift:1108 |
+| `.agentSend` | MeshStore.swift:1113 |
+| `.agentOutput` | MeshStore.swift:1140 |
+| `.screenPeek` | MeshStore.swift:1147 |
+| `.newAgent` | MeshStore.swift:1162 |
+| `.newPane` | MeshStore.swift:1174 |
+| `.killAgent` | MeshStore.swift:1120 |
+| `.killPane` | MeshStore.swift:1130 |
+| `.input` | MeshStore.swift:1181 |
+| `.volume` | MeshStore.swift:1188 |
+| `.clipboard` | MeshStore.swift:1194 |
+| `.system` | MeshStore.swift:1200 |
+| `.readClipboard` | MeshStore.swift:1221 |
+| `.inputStatus` | MeshStore.swift:1271 |
+| `.listApps` | MeshStore.swift:1255 |
+| `.activateApp` | MeshStore.swift:1260 |
+| `.listDisplays` | MeshStore.swift:1266 |
+| `.readPhoneClipboard` | MeshStore.swift:1226 |
+| `.openURL` | MeshStore.swift:1237 |
+| `.fsList` | MeshStore.swift:1250 |

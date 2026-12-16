@@ -97,6 +97,11 @@ struct MeshRelayApp: App {
             }
             .environmentObject(store)
             .environmentObject(lock)
+            // Links inside rendered Markdown come from a machine too.
+            .environment(\.openURL, OpenURLAction { url in
+                UIApplication.shared.openWebLink(url)
+                return .handled
+            })
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .background:

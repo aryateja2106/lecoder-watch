@@ -322,7 +322,7 @@ final class MeshStore: ObservableObject {
     /// other machine, or by itself when a real one is paired.
     func addDemo() {
         removedHosts = removedHosts.subtracting([Machine.demoHost, Machine.demoAddress])
-        guard !machines.contains(where: \.isDemo) else { return }
+        guard machines.isEmpty else { return }
         machines.append(.demo())
         save()
         NotificationManager.shared.requestAuthorizationOncePaired(hasMachines: true)
@@ -617,7 +617,9 @@ final class MeshStore: ObservableObject {
         }
 
         var usage: UsageSnapshot?
-        for machine in targets {
+        // Sample usage must never stand in for a real machine that did not answer.
+        let real = targets.filter { !$0.isDemo }
+        for machine in real.isEmpty ? targets : real {
             guard let fetched = try? await client(for: machine).usage(),
                   !fetched.providers.isEmpty else { continue }
             usage = fetched

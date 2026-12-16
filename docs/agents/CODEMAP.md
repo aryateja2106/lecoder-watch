@@ -15,7 +15,7 @@ A file's purpose is its own first comment line; a missing one is a defect in the
 | area | files | lines | what it is |
 |---|---|---|---|
 | `Shared/` | 18 | ~4,400 | Wire types and pure logic both apps compile; the self-checks link against these |
-| `iOS/` | 26 | ~12,000 | iPhone app: machine list, terminal, remote screen, pairing, relay to the watch |
+| `iOS/` | 27 | ~12,100 | iPhone app: machine list, terminal, remote screen, pairing, relay to the watch |
 | `Watch/` | 7 | ~4,900 | Watch app: attention list, terminal, remote control; talks to meshd or via the phone |
 | `MeshDesktop/` | 4 | ~800 | Mac menu-bar app: daemon status, permissions window, pairing QR. Copies its wire types |
 | `MeshWatchWidgets/` | 3 | ~200 | iOS Live Activity: Lock Screen, Dynamic Island, Smart Stack |
@@ -82,6 +82,7 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | `TerminalView.swift` | L | the Terminal tab: session list, the session screen (chat or the native terminal), New Session sheet, and the built-apps screen | check-harness-picker, check-native-terminal-keys, check-phone-input-and-wake, check-watch-terminal-wiring |
 | `VoiceInput.swift` | S | the one voice-input sheet. | — |
 | `VoiceTranscriber.swift` | M | on-device speech to text for the chat composer | — |
+| `WebLink.swift` | S | open a link that came from a machine (terminal, chat, file, app list) in Safari or Mail, and nothing else: no other scheme, so no such link can start an… | — |
 
 ## `Watch/`
 

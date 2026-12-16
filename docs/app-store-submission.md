@@ -122,8 +122,9 @@ The app sends us nothing on its own. Settings > Report a problem sends a report 
 the user taps Send; the screen lists what is sent. Privacy policy: Settings > Privacy policy.
 
 8. EXTERNAL SERVICES
-Apple Push Notification service (alerts sent by the user's own computer) and Supabase
-(stores problem reports).
+Apple Push Notification service (alerts sent by the user's own computer), Apple speech
+recognition (dictation; on the device when the language supports it) and Supabase (stores
+problem reports).
 ```
 
 ## Privacy — what the label must say
@@ -146,6 +147,9 @@ separate software with its own disclosed heartbeat (`MESHD_TELEMETRY=off` stops 
 write "no telemetry". Adding analytics, crash reporting or a relay to the apps changes this
 table: change the label, the manifest and `web/privacy.html` before shipping it.
 
+- [ ] **Deploy `web/privacy.html` before submitting.** The live page was still the 25 August
+      text on 16 December: it says "Data Not Collected" and leaves out problem reports, and the
+      app links to it. Check: `curl -s https://mesh.lesearch.ai/privacy | grep -c Dictation`.
 - [x] **Privacy policy in two places** (in the app: Settings › Privacy policy; App Store
       Connect still needs the URL https://mesh.lesearch.ai/privacy) — 5.1.1(i) requires it in App Store Connect metadata
       *and* "within the app in an easily accessible manner".

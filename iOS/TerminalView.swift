@@ -710,7 +710,10 @@ struct SessionPeekScreen: View {
                         }
                     }
                     Button { pushingControl = true } label: { Label("Control screen", systemImage: "cursorarrow.rays") }
-                    Button { pushingVNC = true } label: { Label("Watch screen (VNC)", systemImage: "display") }
+                    // A web page on the machine: the demo has none, and it must never dial out.
+                    if !machine.isDemo {
+                        Button { pushingVNC = true } label: { Label("Watch screen (VNC)", systemImage: "display") }
+                    }
                     Divider()
                     // Straight into this pane, as one bracketed paste where the daemon
                     // supports it: typed as keystrokes a TUI submits on every newline.

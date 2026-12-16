@@ -221,10 +221,14 @@ struct AgentChatView: View {
     /// hook fired: the trust-folder prompt never posts one and still needs answering.
     private var menu: AgentMenu? { AgentMenu.parse(lines: rawLines) }
 
-    /// Owner builds only (see AppsLibraryView.swift). The store build has no installer, and
-    /// never produces a native artifact to call this with.
+    private func open(_ artifact: AgentArtifact) {
+        // Real Safari, not SFSafariViewController: Add to Home Screen only exists there.
+        if let url = artifact.url { UIApplication.shared.openWebLink(url) }
+    }
+
+    #if MESH_OWNER_BUILD
+    /// Owner builds only (see AppsLibraryView.swift).
     private func install(_ artifact: AgentArtifact) async throws -> MeshAppInstallResult {
-        #if MESH_OWNER_BUILD
         // Wireless first: when the machine serves this app's .ipa over HTTPS,
         // iOS installs it itself from the itms-services link — from anywhere on
         // the tailnet, no cable. Otherwise the machine pushes it over devicectl.
@@ -236,10 +240,8 @@ struct AgentChatView: View {
                                         detail: "iOS is asking to install \(artifact.title).")
         }
         return try await client.installMeshApp(slug: artifact.slug, target: "device")
-        #else
-        return MeshAppInstallResult(ok: false, error: "This build cannot install apps.", detail: nil)
-        #endif
     }
+    #endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -342,16 +344,12 @@ struct AgentChatView: View {
         }
         .background(Color(.systemGroupedBackground))
         .sheet(item: $selectedArtifact) { artifact in
-            ArtifactDetailSheet(
-                artifact: artifact,
-                onOpen: {
-                    guard let url = artifact.url else { return }
-                    // Real Safari, not SFSafariViewController: Add to Home Screen only
-                    // exists in the former.
-                    UIApplication.shared.open(url)
-                },
-                onInstall: { try await install(artifact) }
-            )
+            #if MESH_OWNER_BUILD
+            ArtifactDetailSheet(artifact: artifact, onOpen: { open(artifact) },
+                                onInstall: { try await install(artifact) })
+            #else
+            ArtifactDetailSheet(artifact: artifact, onOpen: { open(artifact) })
+            #endif
         }
         .sheet(isPresented: $showingVoiceInput) {
             VoiceInputSheet(
@@ -1054,13 +1052,15 @@ struct ArtifactDetailSheet: View {
     let artifact: AgentArtifact
     /// PWA only: opens `artifact.url` in real Safari.
     let onOpen: () -> Void
+    #if MESH_OWNER_BUILD
     /// Native only: `POST /apps/:slug/install`. Thrown errors and `{ok:false,error}`
     /// both surface as `installMessage` — a tap that silently did nothing is
     /// indistinguishable from one that worked, which is the one thing not to do here.
     let onInstall: () async throws -> MeshAppInstallResult
-    @Environment(\.dismiss) private var dismiss
     @State private var installing = false
     @State private var installMessage: String?
+    #endif
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
@@ -1083,69 +1083,31 @@ struct ArtifactDetailSheet: View {
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
-                    if artifact.kind == .nativeApp {
-                        infoRow(icon: "arrow.down.app", title: "Install", detail: "Straight to this iPhone")
-                        infoRow(icon: "personalhotspot", title: "Requires",
-                                detail: "Wireless from anywhere on your tailnet when the machine has `mesh apps ota` on; otherwise the phone paired and reachable from it")
-                    } else {
-                        infoRow(icon: "internaldrive", title: "Storage", detail: "Local to this device")
-                        infoRow(icon: "plus.app", title: "Add to Home Screen",
-                                detail: "Safari: long-press the address bar → Share → Add to Home Screen\nor tap ⋯ in the address bar on older iOS")
-                        infoRow(icon: "wifi.slash", title: "Offline", detail: "Only if the agent enabled a service worker")
-                    }
+                    #if MESH_OWNER_BUILD
+                    if artifact.kind == .nativeApp { installRows } else { webRows }
+                    #else
+                    webRows
+                    #endif
                 }
                 .padding(16)
                 .background(Color(.secondarySystemGroupedBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
 
+                #if MESH_OWNER_BUILD
                 if let installMessage {
                     Text(installMessage)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                #endif
 
                 Spacer()
 
-                if artifact.kind == .nativeApp {
-                    Button {
-                        Task {
-                            installing = true
-                            do {
-                                let result = try await onInstall()
-                                installMessage = result.ok ? (result.detail ?? "Installed.") : (result.error ?? "Install failed.")
-                            } catch {
-                                installMessage = "Couldn't reach the machine to install."
-                            }
-                            installing = false
-                        }
-                    } label: {
-                        HStack {
-                            if installing { ProgressView().tint(.white) }
-                            Label(installing ? "Installing…" : "Install to iPhone", systemImage: "arrow.down.app.fill")
-                        }
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(Color.blue)
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 14))
-                    }
-                    .disabled(installing)
-                } else {
-                    Button {
-                        onOpen()
-                        dismiss()
-                    } label: {
-                        Label("Open & Add to Home Screen", systemImage: "safari.fill")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(Color.green)
-                            .foregroundStyle(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                    }
-                    .disabled(artifact.url == nil)
-                }
+                #if MESH_OWNER_BUILD
+                if artifact.kind == .nativeApp { installButton } else { openButton }
+                #else
+                openButton
+                #endif
             }
             .padding(20)
             .background(Color(.systemGroupedBackground))
@@ -1158,6 +1120,64 @@ struct ArtifactDetailSheet: View {
             }
         }
     }
+
+    @ViewBuilder private var webRows: some View {
+        infoRow(icon: "internaldrive", title: "Storage", detail: "Local to this device")
+        infoRow(icon: "plus.app", title: "Add to Home Screen",
+                detail: "Safari: long-press the address bar → Share → Add to Home Screen\nor tap ⋯ in the address bar on older iOS")
+        infoRow(icon: "wifi.slash", title: "Offline", detail: "Only if the agent enabled a service worker")
+    }
+
+    private var openButton: some View {
+        Button {
+            onOpen()
+            dismiss()
+        } label: {
+            Label("Open & Add to Home Screen", systemImage: "safari.fill")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(Color.green)
+                .foregroundStyle(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .disabled(artifact.url == nil)
+    }
+
+    #if MESH_OWNER_BUILD
+    @ViewBuilder private var installRows: some View {
+        infoRow(icon: "arrow.down.app", title: "Install", detail: "Straight to this iPhone")
+        infoRow(icon: "personalhotspot", title: "Requires",
+                detail: "Wireless from anywhere on your tailnet when the machine has `mesh apps ota` on; otherwise the phone paired and reachable from it")
+    }
+
+    private var installButton: some View {
+        Button {
+            Task {
+                installing = true
+                do {
+                    let result = try await onInstall()
+                    installMessage = result.ok ? (result.detail ?? "Installed.") : (result.error ?? "Install failed.")
+                } catch {
+                    installMessage = "Couldn't reach the machine to install."
+                }
+                installing = false
+            }
+        } label: {
+            HStack {
+                if installing { ProgressView().tint(.white) }
+                Label(installing ? "Installing…" : "Install to iPhone", systemImage: "arrow.down.app.fill")
+            }
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 14)
+            .background(Color.blue)
+            .foregroundStyle(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .disabled(installing)
+    }
+    #endif
 
     private func infoRow(icon: String, title: String, detail: String) -> some View {
         HStack(alignment: .top, spacing: 12) {

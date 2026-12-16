@@ -25,6 +25,10 @@ settings:
     # other apps (guideline 2.5.2). scripts/install-owner-build.sh passes MESH_OWNER_BUILD.
     MESH_EXTRA_CONDITIONS: ""
     SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(MESH_EXTRA_CONDITIONS)"
+  configs:
+    # Setting the line above replaces XcodeGen's own Debug value, so DEBUG is said here.
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG $(MESH_EXTRA_CONDITIONS)"
 schemes:
   MeshWatch:
     build:

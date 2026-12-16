@@ -1676,7 +1676,7 @@ private struct ControlWebView: UIViewRepresentable {
             }
             guard ControlWebView.origin(of: url) == allowedOrigin else {
                 // Off the daemon: hand it to Safari, where no token of ours exists.
-                UIApplication.shared.open(url)
+                UIApplication.shared.openWebLink(url)
                 return decisionHandler(.cancel)
             }
             decisionHandler(.allow)

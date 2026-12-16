@@ -113,7 +113,7 @@ struct FeedbackView: View {
             } header: {
                 Text("Attach")
             } footer: {
-                Text("What leaves this phone: your note, app version and build, device and iOS version, the optional contact email, the optional attachment you picked, and the redacted diagnostic bundle when enabled, which names your machines and sessions. Reports become public GitHub issues that anyone can read, including your note and a 7-day link to the attachment. Your email stays private. Tokens, file contents and screen frames never leave the phone.")
+                Text("What leaves this phone: your note, app version and build, device and iOS version, the optional contact email, the optional attachment you picked, and the redacted diagnostic bundle when enabled, which names your machines and sessions and quotes the start of recent alerts. Reports become public GitHub issues that anyone can read, including your note and a 7-day link to the attachment. Your email stays private. Tokens, file contents and screen frames never leave the phone.")
             }
             Section("Send") {
                 Button {

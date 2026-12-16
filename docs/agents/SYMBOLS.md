@@ -39,8 +39,8 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | AppsLibraryView | struct | iOS/AppsLibraryView.swift:16 |
 | appsOk | function | install/payload/bin/mesh:1857 |
 | AppsTab | struct | iOS/ContentView.swift:79 |
-| ArtifactCardView | struct | iOS/AgentChatView.swift:1016 |
-| ArtifactDetailSheet | struct | iOS/AgentChatView.swift:1053 |
+| ArtifactCardView | struct | iOS/AgentChatView.swift:1014 |
+| ArtifactDetailSheet | struct | iOS/AgentChatView.swift:1051 |
 | ArtifactKind | enum | iOS/AgentChatView.swift:61 |
 | ArtifactSentinel | enum | iOS/AgentChatView.swift:77 |
 | AttentionRow | struct | Watch/WatchViews.swift:365 |
@@ -56,7 +56,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | cardStateForLevel | func | Shared/Models.swift:818 |
 | catchUp | function | install/payload/meshd/chats.ts:199 |
 | Channel | type | install/payload/meshd/redact.ts:26 |
-| ChatBubble | struct | iOS/AgentChatView.swift:774 |
+| ChatBubble | struct | iOS/AgentChatView.swift:772 |
 | ChatDeps | type | install/payload/meshd/chat.ts:236 |
 | ChatFeed | struct | Shared/Models.swift:1136 |
 | chatFor | function | install/payload/meshd/chat.ts:275 |
@@ -173,7 +173,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | DaemonGap | struct | Shared/DaemonCapabilities.swift:25 |
 | DaemonUpdateSection | struct | iOS/ContentView.swift:746 |
 | DaemonWatch | class | MeshDesktop/MeshDesktopApp.swift:91 |
-| DecisionCard | struct | iOS/AgentChatView.swift:701 |
+| DecisionCard | struct | iOS/AgentChatView.swift:699 |
 | DEDUPE_WINDOW_MS | export | install/payload/meshd/push.ts:199 |
 | DemoMachine | class | Shared/DemoMachine.swift:25 |
 | derivedSessionDisplayState | func | Shared/Models.swift:864 |
@@ -201,7 +201,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | EventsView | struct | Watch/WatchViews.swift:489 |
 | eventTime | func | iOS/ContentView.swift:1738 |
 | eventToArgs | function | install/payload/meshd/input-linux.ts:152 |
-| ExpandedDetailBlock | struct | iOS/AgentChatView.swift:952 |
+| ExpandedDetailBlock | struct | iOS/AgentChatView.swift:950 |
 | ExposedSecretsScreen | struct | iOS/ExposedSecretsScreen.swift:8 |
 | Exposure | type | install/payload/meshd/redact.ts:29 |
 | ExposureList | struct | Shared/Models.swift:1157 |
@@ -226,7 +226,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | firstPairedIphoneUdid | function | install/payload/bin/mesh:2108 |
 | fittedSize | func | Shared/ScreenZoom.swift:16 |
 | fleetLine | func | Shared/Models.swift:803 |
-| FlowButtons | struct | iOS/TerminalView.swift:988 |
+| FlowButtons | struct | iOS/TerminalView.swift:991 |
 | FollowsTail | struct | Watch/WatchViews.swift:877 |
 | FoundChat | struct | iOS/ChatSearchView.swift:7 |
 | frameTransform | func | Shared/MeshClient.swift:691 |
@@ -319,7 +319,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | LaunchSheet | struct | iOS/RemoteScreenView.swift:1383 |
 | LeSearchCloud | enum | iOS/LeSearchCloud.swift:19 |
 | LevelMeter | struct | iOS/VoiceInput.swift:165 |
-| LimitHandoffBanner | struct | iOS/TerminalView.swift:1012 |
+| LimitHandoffBanner | struct | iOS/TerminalView.swift:1015 |
 | LimitHelpers | enum | Shared/LimitHelpers.swift:18 |
 | LimitRow | struct | iOS/ContentView.swift:1175 |
 | LimitStatus | enum | Shared/LimitHelpers.swift:4 |
@@ -379,7 +379,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | markedExcerpt | func | iOS/ChatSearchView.swift:319 |
 | matchingAgent | func | Shared/Models.swift:728 |
 | MemInfo | struct | Shared/Models.swift:250 |
-| MenuCard | struct | iOS/AgentChatView.swift:640 |
+| MenuCard | struct | iOS/AgentChatView.swift:638 |
 | MenuContent | struct | MeshDesktop/MeshDesktopApp.swift:48 |
 | MenuOptionRow | struct | Watch/WatchViews.swift:1743 |
 | mergeDuplicateMachineRows | func | Shared/Models.swift:538 |
@@ -457,7 +457,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | passesPushGate | function | install/payload/meshd/push.ts:240 |
 | peerDetail | func | iOS/ContentView.swift:1036 |
 | PermissionsView | struct | MeshDesktop/PermissionsView.swift:13 |
-| phoneClipboardText | func | iOS/TerminalView.swift:983 |
+| phoneClipboardText | func | iOS/TerminalView.swift:986 |
 | PhoneConnectivity | class | iOS/PhoneConnectivity.swift:7 |
 | pickPane | function | install/payload/meshd/handoff.ts:207 |
 | PinnedLimitEditor | struct | iOS/ContentView.swift:1521 |
@@ -546,7 +546,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | SectionLabel | struct | iOS/ContentView.swift:1722 |
 | SecureStore | enum | Shared/SecureStore.swift:17 |
 | sendWake | function | install/payload/meshd/wol.ts:53 |
-| SentDecisionLine | struct | iOS/AgentChatView.swift:756 |
+| SentDecisionLine | struct | iOS/AgentChatView.swift:754 |
 | serveApp | function | install/payload/meshd/apps.ts:236 |
 | ServiceStatusRow | struct | iOS/ContentView.swift:1705 |
 | SessionActivityAttributes | struct | Shared/SessionActivity.swift:13 |
@@ -591,7 +591,7 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | StoreError | struct | iOS/MeshStore.swift:10 |
 | String | extension | iOS/ShellSafeText.swift:20 |
 | stripRcLines | function | install/payload/bin/mesh:2211 |
-| SuggestionChip | struct | iOS/AgentChatView.swift:1182 |
+| SuggestionChip | struct | iOS/AgentChatView.swift:1202 |
 | swapInMeshd | function | install/payload/bin/mesh:979 |
 | sweep | function | install/payload/meshd/sessions.ts:232 |
 | SwiftTermView | struct | iOS/NativeTerminalScreen.swift:464 |
@@ -606,20 +606,21 @@ Top-level declarations only (Swift column-0 types and funcs; TS exports; CLI fun
 | tailscaleBin | function | install/payload/bin/mesh:1905 |
 | terminalActiveFirst | func | iOS/TerminalView.swift:177 |
 | TerminalController | class | iOS/NativeTerminalScreen.swift:396 |
-| TerminalFallbackBlock | struct | iOS/AgentChatView.swift:983 |
+| TerminalFallbackBlock | struct | iOS/AgentChatView.swift:981 |
 | TerminalKeyRouter | enum | Shared/TerminalKeyRouter.swift:8 |
 | terminalReady | func | iOS/TerminalView.swift:185 |
 | TerminalTab | struct | iOS/TerminalView.swift:9 |
 | TerminalTheme | struct | iOS/NativeTerminalScreen.swift:354 |
-| ThinkingDisclosure | struct | iOS/AgentChatView.swift:836 |
+| ThinkingDisclosure | struct | iOS/AgentChatView.swift:834 |
 | tokens | function | scripts/feedback-to-issues.ts:109 |
 | tokenWeakness | function | install/payload/meshd/doctor.ts:35 |
-| ToolResultCard | struct | iOS/AgentChatView.swift:876 |
+| ToolResultCard | struct | iOS/AgentChatView.swift:874 |
 | TrackpadSurface | struct | iOS/RemoteScreenView.swift:656 |
 | TrackpadView | class | iOS/RemoteScreenView.swift:1279 |
 | treeVersion | function | install/payload/bin/mesh:866 |
 | TypeSheet | struct | Watch/RemoteView.swift:1624 |
 | typeText | func | install/payload/bin/mesh-input.swift:338 |
+| UIApplication | extension | iOS/WebLink.swift:4 |
 | UIColor | extension | iOS/NativeTerminalScreen.swift:389 |
 | uninstallSkills | function | install/payload/bin/mesh:1801 |
 | UsageLimit | struct | Shared/Models.swift:565 |

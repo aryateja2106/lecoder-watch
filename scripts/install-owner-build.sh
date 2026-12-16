@@ -11,7 +11,8 @@ set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 DD="${DERIVED_DATA:-$ROOT/build/owner}"
-[ -d MeshWatch.xcodeproj ] || xcodegen generate >/dev/null
+# Always: the project file is generated, and a stale one silently misses new files and settings.
+xcodegen generate >/dev/null
 
 if [ "${1:-}" = "--build" ]; then
   xcodebuild build -quiet -project MeshWatch.xcodeproj -scheme MeshWatch -configuration Debug \

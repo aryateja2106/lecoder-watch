@@ -33,3 +33,4 @@
 | `TerminalView.swift` | L | the Terminal tab: session list, the session screen (chat or the native terminal), New Session sheet, and the built-apps screen |
 | `VoiceInput.swift` | S | the one voice-input sheet. |
 | `VoiceTranscriber.swift` | M | on-device speech to text for the chat composer |
+| `WebLink.swift` | S | open a link that came from a machine (terminal, chat, file, app list) in Safari or Mail, and nothing else: no other scheme, so no such link… |

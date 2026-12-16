@@ -54,7 +54,7 @@ struct PairMachineView: View {
                 if added.isEmpty {
                     instructions
                     fields
-                    if !store.machines.contains(where: \.isDemo) {
+                    if store.machines.isEmpty {
                         Section {
                             Button("Try the demo computer") { store.addDemo(); dismiss() }
                         } footer: {

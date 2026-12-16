@@ -258,7 +258,7 @@ struct MeshAppRow: View {
     static func open(_ app: MeshApp) {
         guard let raw = app.url, let url = URL(string: raw) else { return }
         // Real Safari, not SFSafariViewController: Add to Home Screen only exists there.
-        UIApplication.shared.open(url)
+        UIApplication.shared.openWebLink(url)
     }
 
     #if MESH_OWNER_BUILD

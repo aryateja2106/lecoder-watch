@@ -107,7 +107,7 @@ private struct HTMLView: UIViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             if action.navigationType == .linkActivated, let url = action.request.url {
-                UIApplication.shared.open(url)
+                UIApplication.shared.openWebLink(url)
                 return decisionHandler(.cancel)
             }
             decisionHandler(.allow)

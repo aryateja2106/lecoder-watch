@@ -19,12 +19,18 @@ store_source() {
 for f in $(find "$ROOT/iOS" "$ROOT/Shared" "$ROOT/Watch" "$ROOT/MeshWatchWidgets" "$ROOT/WatchWidgets" -name '*.swift'); do
   code=$(store_source "$f" | grep -vE '^[^ ]+ *(//|\*)' || true)
   for word in installMeshApp itms-services 'installApp"' 'Install to iPhone"' '"Let agents install apps' 'Developer Mode'; do
-    hit=$(printf '%s\n' "$code" | grep -F -- "$word" | grep -v 'Label(installing' | head -3 || true)
+    hit=$(printf '%s\n' "$code" | grep -F -- "$word" | head -3 || true)
     [ -z "$hit" ] || fail "installer code outside MESH_OWNER_BUILD: $hit"
   done
+  # A link from a machine may only reach Safari or Mail: itms-services:// would be an installer.
+  hit=$(printf '%s\n' "$code" | grep -F 'UIApplication.shared.open(' || true)
+  n=$(printf '%s' "$hit" | grep -c . || true)
+  s=$(printf '%s\n' "$code" | grep -c 'URL(string: UIApplication.openSettingsURLString)' || true)
+  [ "$n" -eq "$s" ] || fail "opens a link without openWebLink (WebLink.swift): $hit"
   hit=$(printf '%s\n' "$code" | grep -E '/auth/v1/|signUp\(|"Create account"|"Sign in' | head -3 || true)
   [ -z "$hit" ] || fail "account code is back; account creation needs in-app deletion (5.1.1(v)): $hit"
 done
+grep -q 'SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG ' "$ROOT/project.yml" || fail "project.yml's Debug config lost DEBUG"
 grep -q '^    MESH_EXTRA_CONDITIONS: ""$' "$ROOT/project.yml" || fail "project.yml must leave MESH_EXTRA_CONDITIONS empty"
 ! grep -qE 'MESH_EXTRA_CONDITIONS|MESH_OWNER_BUILD' "$ROOT"/scripts/release-*.sh || fail "a release script turns the owner build on"
 [ "$failed" -eq 0 ] || exit 1
