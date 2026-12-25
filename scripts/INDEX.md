@@ -23,6 +23,8 @@
 | `check-brand.sh` | S | the product reads "LeSearch AI" everywhere a person sees it, and the identifiers Apple, the Keychain, the App Group and printed pairing QR… |
 | `check-bridge-auth.sh` | S | rmux-bridge auth self-check. The bridge can type into any tmux/rmux session, and until 0.6 it answered anyone who could reach port 7820.… |
 | `check-bridge-kill-scope.sh` | S | nothing shipped in the payload may enumerate processes by port without restricting to the LISTENING one |
+| `check-bridge-launchd.sh` | S | Proof, under real launchd, that the terminal bridge follows `mesh token rotate` and `mesh upgrade` |
+| `check-bridge-restart.sh` | M | Proof that the terminal bridge follows `mesh token rotate` and `mesh upgrade` |
 | `check-chat-search.sh` | M | Chat search (meshd chats.ts) finds a past conversation by what was said in it, on this machine and every peer, and plans how to start it… |
 | `check-clean-install.sh` | S | the published app installs and launches on a device that has never seen it: a brand-new simulator is created, `mesh apps install … --sim`… |
 | `check-codemap.sh` | S | the committed codebase map matches the tree, and every code file says what it is |

@@ -5,6 +5,7 @@
 
 import { homedir, hostname, networkInterfaces } from "os";
 import { dirname, join, resolve } from "path";
+import { createConnection } from "net";
 import {
   existsSync, readFileSync, writeFileSync, mkdirSync,
   statSync, readdirSync, renameSync, rmSync, copyFileSync, chmodSync,
@@ -854,6 +855,12 @@ const SERVICE_UNIT = `${LABEL_PREFIX}-meshd.service`;  // systemd --user (Linux)
 // machine without launchd or systemd: new files on disk, the old daemon still serving,
 // and `mesh version` reporting the new one. Observed live going 0.5.0 -> 0.5.1.
 const SERVICE_TMUX = `${LABEL_PREFIX}-meshd`.replace(/\./g, "_");   // tmux fallback session
+// The terminal bridge, under the names install.sh's service_start gives it.
+const BRIDGE_DIR = join(MESH_HOME, "rmux-bridge");
+const BRIDGE_PLIST = join(homedir(), "Library", "LaunchAgents", `${LABEL_PREFIX}.rmux-bridge.plist`);
+const BRIDGE_UNIT = `${LABEL_PREFIX}-rmux-bridge.service`;
+const BRIDGE_ENV = join(MESH_HOME, "rmux-bridge.env");                 // written for the tmux fallback
+const BRIDGE_TMUX = `${LABEL_PREFIX}-rmux-bridge`.replace(/\./g, "_");
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -1041,29 +1048,50 @@ function syncHooks(payload: string): { updated: string[]; unchanged: number } {
   return { updated, unchanged };
 }
 
-/// The bridge's terminal page (rmux-bridge/public/index.html and its vendor files) is
-/// served from disk per request, so copying it is the whole upgrade — the bridge
-/// process keeps running. Left out until 2026-09-22, so `mesh upgrade` shipped a new
-/// terminal page to every Linux box (install.sh copies everything) and never to the Mac.
-function syncBridgePage(payload: string): { updated: string[]; unchanged: number } {
-  const from = join(payload, "rmux-bridge", "public"), to = join(MESH_HOME, "rmux-bridge", "public");
-  const updated: string[] = [];
+/// The bridge moves on upgrade too: its page and its program.
+///
+/// The page (rmux-bridge/public) is served from disk per request, so copying it is its
+/// whole upgrade. It was left out until 2026-09-22. The program (rmux-bridge/src) was
+/// left out until 2026-12-25: the token check that 0.6 added to the bridge never reached a
+/// machine that only ever ran `mesh upgrade`, and its bridge went on answering anyone on
+/// the network. A new program takes effect when the bridge restarts (bridgeFollows).
+/// Called after meshd is confirmed, so a rolled-back meshd keeps the bridge it had: the
+/// bridge also loads ../../meshd/redact.ts.
+///
+/// Same rules as syncBin: a byte-identical file is left alone and extra files are never
+/// removed. A program file that is replaced is first copied under backups/. No bridge is
+/// installed where none was (install.sh --without bridge).
+function syncBridge(payload: string, epoch: number): { page: string[]; program: string[]; unchanged: number; backup: string } {
+  const from = join(payload, "rmux-bridge"), to = BRIDGE_DIR;
+  const backup = join(BACKUPS_DIR, `rmux-bridge-${epoch}`);
+  const page: string[] = [], program: string[] = [];
   let unchanged = 0;
-  if (!existsSync(from) || !existsSync(join(MESH_HOME, "rmux-bridge"))) return { updated, unchanged };
+  if (!existsSync(from) || !existsSync(to)) return { page, program, unchanged, backup: "" };
   const walk = (dir: string, rel: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const a = join(dir, e.name), r = rel ? `${rel}/${e.name}` : e.name;
-      if (e.isDirectory()) { walk(a, r); continue; }
+      if (e.isDirectory()) { if (e.name !== "node_modules") walk(a, r); continue; }
       if (!e.isFile()) continue;
       const b = join(to, r);
-      if (existsSync(b) && Buffer.compare(readFileSync(a), readFileSync(b)) === 0) { unchanged++; continue; }
-      mkdirSync(join(to, rel), { recursive: true });
-      copyFileSync(a, b);
-      updated.push(r);
+      // The program: its sources and package.json. Only these are kept under backups/
+      // and named as the program; the page and the notes for agents (*.md) are not.
+      const runs = r === "package.json" || (r.startsWith("src/") && !r.endsWith(".md"));
+      try {
+        if (existsSync(b) && Buffer.compare(readFileSync(a), readFileSync(b)) === 0) { unchanged++; continue; }
+        if (runs && existsSync(b)) {
+          mkdirSync(dirname(join(backup, r)), { recursive: true });
+          copyFileSync(b, join(backup, r));
+        }
+        mkdirSync(dirname(b), { recursive: true });
+        copyFileSync(a, b);
+      } catch (e: any) {
+        throw new Error(`could not replace ${b}: ${e?.message ?? e}`);
+      }
+      if (runs) program.push(r); else if (r.startsWith("public/")) page.push(r);
     }
   };
   walk(from, "");
-  return { updated, unchanged };
+  return { page, program, unchanged, backup: existsSync(backup) ? backup : "" };
 }
 
 const shq = (s: string) => "'" + s.replace(/'/g, "'\\''") + "'";
@@ -1144,6 +1172,287 @@ async function pollVersion(host: ReturnType<typeof resolveHost>, want: (v: strin
   return last;
 }
 
+/** Where install.sh told the bridge to listen, read from the definition it wrote: the
+ *  launchd plist, the systemd unit or the env file of the tmux fallback. With none of
+ *  them: BRIDGE_HOST and BRIDGE_PORT (mesh-self-check reads the same names), then the
+ *  default port. */
+function bridgeDefinition(): { host: string; port: number } {
+  const text = [BRIDGE_PLIST, join(homedir(), ".config", "systemd", "user", BRIDGE_UNIT), BRIDGE_ENV]
+    .map((f) => { try { return readFileSync(f, "utf8"); } catch { return ""; } }).find(Boolean) ?? "";
+  const value = (key: string) =>
+    new RegExp(`<key>${key}</key>\\s*<string>([^<]*)</string>`).exec(text)?.[1]
+    ?? new RegExp(`^Environment="${key}=(.*)"$`, "m").exec(text)?.[1]
+    ?? new RegExp(`^${key}='?([^'\\n]*)'?$`, "m").exec(text)?.[1]
+    ?? "";
+  return {
+    host: value("BRIDGE_HOST") || process.env.BRIDGE_HOST || "",
+    port: Number(value("PORT")) || Number(process.env.BRIDGE_PORT) || 7820,
+  };
+}
+
+/** Every address of this machine where a bridge may listen, as host:port. The address
+ *  it was given comes first. A bridge started by hand may listen on only one of them,
+ *  and two bridges may share the port on two addresses. */
+function bridgeAddresses(def: { host: string; port: number }): string[] {
+  const own = Object.values(networkInterfaces()).flat()
+    .filter((a) => a && !/^fe80:/i.test(a.address))     // a link-local address needs a zone
+    .map((a) => a!.address);
+  // Only an address of this machine. BRIDGE_HOST in the environment may name another
+  // one (mesh-self-check reads the same name as its target), and tokens that were
+  // rotated away must not travel there.
+  const mine = (h: string) => h === "localhost" || /^127\./.test(h) || h === "::1" || own.includes(h);
+  const given = def.host && def.host !== "0.0.0.0" && def.host !== "::" && mine(def.host) ? [def.host] : [];
+  return [...new Set([...given, "127.0.0.1", "::1", ...own])].map((h) => `${h.includes(":") ? `[${h}]` : h}:${def.port}`);
+}
+const bridgeOnLoopback = (at: string) => /^(127\.|\[::1\]|localhost:)/.test(at);
+
+/** Whether a connection to the address opens within a second. An own address that a
+ *  firewall or a tunnel swallows gives no refusal and no answer, and is no bridge. */
+function bridgeOpens(at: string): Promise<boolean> {
+  const m = /^\[(.+)\]:(\d+)$/.exec(at) ?? /^([^:]+):(\d+)$/.exec(at);
+  if (!m) return Promise.resolve(true);
+  return new Promise((done) => {
+    const s = createConnection({ host: m[1], port: Number(m[2]) });
+    const end = (opened: boolean) => { clearTimeout(t); s.destroy(); done(opened); };
+    const t = setTimeout(() => end(false), 1000);
+    s.once("connect", () => end(true));
+    s.once("error", () => end(false));
+  });
+}
+
+/** What listens at one address, by its /health. null = nothing listens there.
+ *   bridge  the answer has the bridge's shape
+ *   other   something answers, but not like a bridge (a bridge from before 0.6 has no /health)
+ *   slow    the connection opens and no answer comes: a bridge that is busy or paused.
+ *           On loopback also when no connection opens in time: nothing swallows packets
+ *           there, so that is a listener whose queue is full
+ *   mute    another address where no connection opens in time: a firewall or a tunnel,
+ *           most likely. It is named and not judged
+ *  `started` is when the process began (bridges from 2026-12-25 say so), "" otherwise. */
+type BridgeLook = { at: string; kind: "bridge" | "other" | "slow" | "mute"; auth: string; started: string };
+async function bridgeLook(at: string): Promise<BridgeLook | null> {
+  try {
+    const res = await fetch(`http://${at}/health`, { redirect: "manual", signal: AbortSignal.timeout(1500) });
+    const body: any = await res.json().catch(() => null);
+    const shaped = res.ok && body?.ok === true && typeof body?.auth === "string";
+    return { at, kind: shaped ? "bridge" : "other", auth: shaped ? body.auth : "", started: res.headers.get("x-bridge-started") ?? "" };
+  } catch (e: any) {
+    if (e?.name !== "TimeoutError" && e?.name !== "AbortError") return null;
+    return { at, kind: bridgeOnLoopback(at) || (await bridgeOpens(at)) ? "slow" : "mute", auth: "", started: "" };
+  }
+}
+
+/** Every token that a rotation on this machine replaced and that is not the token of
+ *  now: the one of this rotation first (`from` ""), then the token.bak-* files, newest
+ *  first (`from` is the file's name). All of them, not only the last one: after a
+ *  rotation that ended with a failure the next one replaces a token that the bridge
+ *  never took, and the one that it does take is two backups back. */
+type Rotated = { value: string; from: string };
+type RotatedAway = { tokens: Rotated[]; unread: string[] };   // unread: backup files that could not be read
+function rotatedAway(previous: string): RotatedAway {
+  let current = "";
+  try { current = readFileSync(TOKEN_FILE, "utf8").trim(); } catch { /* no token now */ }
+  const list: Rotated[] = previous && previous !== current ? [{ value: previous, from: "" }] : [];
+  let names: string[] = [];
+  const unread: string[] = [];
+  try { names = readdirSync(MESH_HOME).filter((n) => /^token\.bak-/.test(n)).sort().reverse(); } catch { /* no folder */ }
+  for (const from of names) {
+    let value = "";
+    try { value = readFileSync(join(MESH_HOME, from), "utf8").trim(); } catch { unread.push(from); continue; }
+    if (value && value !== current && !list.some((r) => r.value === value)) list.push({ value, from });
+  }
+  return { tokens: list, unread };
+}
+
+/** One request for the page as a stranger. The forwarding header makes a bridge withdraw
+ *  its trust in loopback (the header can only deny trust), so the answer is the one the
+ *  network gets. 0 = no answer. Only tokens that were rotated away are ever sent this
+ *  way: the new one must not go to whatever happens to hold the port. */
+async function bridgeStatus(at: string, token: string): Promise<number> {
+  try {
+    const res = await fetch(`http://${at}/`, {
+      headers: { "x-forwarded-for": "192.0.2.1", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      redirect: "manual", signal: AbortSignal.timeout(1500),
+    });
+    return res.status;
+  } catch { return 0; }
+}
+
+/**
+ *   refuses  a bridge that gives a stranger nothing, with a rotated token or without one
+ *   trusts   a bridge from 0.6 to early 0.8 on loopback: it checks tokens, but does not know
+ *            the forwarding header and answers this machine without one. The network
+ *            cannot ask it at this address
+ *   other    not a bridge, and it gives a stranger nothing
+ *   old      a token that was rotated away still opens it (`tokenFrom` says which: "" is
+ *            the one of this rotation, else the name of its token.bak-* file)
+ *   open     the page comes without any token
+ *   slow     no answer in time, so nothing can be said
+ *  `stale` is set by bridgeFollows: a restart was made, and what answers here is not the
+ *  process that came from it.
+ */
+type BridgeFinding = { at: string; verdict: "refuses" | "trusts" | "other" | "old" | "open" | "slow"; started: string; stale: boolean; tokenFrom?: string };
+async function bridgeJudge(look: BridgeLook, rotated: Rotated[]): Promise<BridgeFinding> {
+  const say = (verdict: BridgeFinding["verdict"]): BridgeFinding => ({ at: look.at, verdict, started: look.started, stale: false });
+  if (look.kind === "slow") return say("slow");
+  const bare = await bridgeStatus(look.at, "");
+  if (bare === 0) return say("slow");
+  if (bare >= 200 && bare < 300) {
+    return say(look.kind === "bridge" && look.auth === "token" && bridgeOnLoopback(look.at) ? "trusts" : "open");
+  }
+  // Only to what answers like a bridge. Every bridge that checks tokens has /health
+  // (both came with 0.6), and another service on the port has no business with tokens
+  // that may still be live elsewhere.
+  for (const r of look.kind === "bridge" ? rotated : []) {
+    const got = await bridgeStatus(look.at, r.value);
+    if (got === 0) return say("slow");
+    if (got >= 200 && got < 300) return { ...say("old"), tokenFrom: r.from };
+  }
+  return say(look.kind === "bridge" ? "refuses" : "other");
+}
+
+/** `systemctl --user`, with the runtime folder that install.sh also sets for a bare ssh session. */
+function userctl(args: string[]): boolean {
+  const uid = typeof process.getuid === "function" ? process.getuid() : 0;
+  try {
+    return Bun.spawnSync(["systemctl", "--user", ...args], {
+      stdout: "ignore", stderr: "ignore",
+      env: { ...process.env, XDG_RUNTIME_DIR: process.env.XDG_RUNTIME_DIR || `/run/user/${uid}` },
+    }).success;
+  } catch { return false; }
+}
+
+// Restart the bridge through whatever install.sh registered for it, under the same names
+// as its service_start. Only a bridge that the supervisor knows now is restarted
+// (launchd: the job is loaded; systemd: the unit is active; tmux: the session is
+// there): the bridge is an optional part, and a restart must not give this machine a
+// listener that it did not have. Whether it answers is not asked first, because a bridge
+// that is busy or paused still holds what it read at start.
+//   via    the supervisor that restarted it, "" when none of ours runs it
+//   ended  it was stopped and could not be started again
+async function restartBridge(addresses: string[]): Promise<{ via: string; ended: boolean }> {
+  const uid = typeof process.getuid === "function" ? process.getuid() : 0;
+  const label = `gui/${uid}/${LABEL_PREFIX}.rmux-bridge`;
+  if (process.platform === "darwin" && existsSync(BRIDGE_PLIST) && runOk(["launchctl", "print", label])
+    && runOk(["launchctl", "kickstart", "-k", label])) return { via: "launchd", ended: false };
+  if (process.platform === "linux" && userctl(["is-active", "--quiet", BRIDGE_UNIT])
+    && userctl(["restart", BRIDGE_UNIT])) return { via: "systemd", ended: false };
+  // The tmux fallback. No session of that name: no bridge of ours runs.
+  if (!existsSync(BRIDGE_ENV) || !runOk(["tmux", "kill-session", "-t", BRIDGE_TMUX])) return { via: "", ended: false };
+  // tmux does not wait for the process it ends, and a new bridge that starts while the
+  // port is still taken ends at once.
+  // Every address is watched, for three seconds at most: the bridge may listen on one
+  // that is not among the first (a host name in BRIDGE_HOST), and a second bridge on
+  // another address never lets go. An address where no connection opens holds nothing.
+  for (const until = Date.now() + 3000; Date.now() < until
+    && (await Promise.all(addresses.map(bridgeLook))).some((b) => b && b.kind !== "mute");) await sleep(250);
+  // The command line of install.sh: the env file is sourced, so no value in it reaches
+  // an argv. One thing more: a session gets the environment of the tmux server, and a
+  // MESHD_TOKEN left in there (the server was started from a shell that had it) would
+  // win over the token file for good, whatever is rotated. The env file may still set it.
+  const cmd = `sh -c 'unset MESHD_TOKEN; set -a; . "$0"; set +a; exec "$1" run "$2"' ${shq(BRIDGE_ENV)} ${shq(process.execPath)} src/server.ts`;
+  return runOk(["tmux", "new-session", "-d", "-s", BRIDGE_TMUX, "-c", BRIDGE_DIR, cmd])
+    ? { via: "tmux", ended: false } : { via: "", ended: true };
+}
+
+/**
+ * What both commands owe the bridge. A bridge from before 2026-12-25 reads the token and
+ * its program once, when it starts: after a rotation the previous token still opens a
+ * terminal, which is a shell, and after an upgrade the previous program still runs, until
+ * it restarts. Both commands used to restart only meshd. (A bridge from 2026-12-25 on
+ * reads the token file again when it changes, so a rotation reaches it without a
+ * restart; the restart is for the older ones, and for a new program.)
+ *
+ * The report is what answers afterwards at every address of this machine, not whether a
+ * restart command succeeded: a restart can succeed while another process keeps the port.
+ *   fresh  a bridge answers that is a new process (a new start time, or one where there
+ *          was none)
+ *   mute   addresses of this machine where no connection opened in time; not judged
+ *   unread backup files of rotated tokens that could not be read, so not tried
+ */
+type BridgeReport = { installed: boolean; port: number; via: string; ended: boolean; fresh: boolean; findings: BridgeFinding[]; mute: string[]; unread: string[] };
+async function bridgeFollows(rotated: RotatedAway = { tokens: [], unread: [] }): Promise<BridgeReport> {
+  const installed = existsSync(join(BRIDGE_DIR, "src", "server.ts"));
+  const def = bridgeDefinition();
+  const addresses = bridgeAddresses(def);
+  const look = async () => (await Promise.all(addresses.map(bridgeLook))).filter((b): b is BridgeLook => b !== null);
+  const before = new Set((await look()).map((b) => `${b.at} ${b.started}`));
+  const restartAt = Date.now();
+  const { via, ended } = installed ? await restartBridge(addresses) : { via: "", ended: false };
+  let now = await look(), fresh = false;
+  // A program from before 2026-12-25 gives no start time (an upgrade from an older
+  // source installs one).
+  let saysStart = false;
+  try { saysStart = readFileSync(join(BRIDGE_DIR, "src", "server.ts"), "utf8").includes("x-bridge-started"); } catch { /* judged below */ }
+  // New: a start time that was not seen before the restart and is not older than it. (A
+  // second bridge that was too slow for the first look has an older one.)
+  const isNew = (b: BridgeLook) => b.kind === "bridge" && b.started !== "" && !before.has(`${b.at} ${b.started}`)
+    && !(Number(b.started) < restartAt);
+  if (via) {
+    // Until a new process answers. For a program that gives no start time the wait is
+    // three seconds, and any answer after that counts: the process that is going away
+    // may answer once more.
+    const began = Date.now();
+    for (;;) {
+      fresh = now.some(isNew);
+      if (!fresh && !saysStart && Date.now() - began >= 3000) fresh = now.some((b) => b.kind !== "slow" && b.kind !== "mute");
+      if (fresh || Date.now() - began >= 15000) break;
+      await sleep(300);
+      now = await look();
+    }
+  }
+  const findings: BridgeFinding[] = [];
+  // With no bridge installed, only something that answers like a bridge is this command's business.
+  for (const b of now) {
+    if (b.kind === "mute" || (!installed && b.kind !== "bridge")) continue;
+    // Stale: after a restart, at an address where the answer is not from the new
+    // process. A second bridge beside ours still runs what it started with.
+    findings.push({ ...(await bridgeJudge(b, rotated.tokens)), stale: Boolean(via) && saysStart && !isNew(b) });
+  }
+  return { installed, port: def.port, via, ended, fresh, findings, mute: now.filter((b) => b.kind === "mute").map((b) => b.at), unread: rotated.unread };
+}
+
+/** What a rotation says about the bridge. `ok` is false when a token that was rotated
+ *  away still opens a terminal somewhere on this machine, or when that could not be
+ *  found out. */
+function bridgeAfterRotation(r: BridgeReport): { ok: boolean; lines: string[] } {
+  const lines: string[] = [];
+  let ok = true;
+  if (r.via && r.fresh) lines.push(`terminal bridge restarted via ${r.via}`);
+  if (r.via && !r.fresh) lines.push(`WARNING: the terminal bridge was restarted via ${r.via}, but no new bridge process answers on port ${r.port}:\n`
+    + `    it did not come back, or it is still starting. Ask it: curl http://127.0.0.1:${r.port}/health`);
+  if (r.ended) lines.push("WARNING: the terminal bridge was stopped (tmux) and could not be started again");
+  if (!r.findings.length && r.installed && !r.ended && !r.via) lines.push(`terminal bridge: none answers on port ${r.port}, so there is nothing to lock out`);
+  if (r.mute.length) lines.push(`note: no connection opens at ${r.mute.join(", ")} (a firewall or a tunnel?), so nothing was asked there`);
+  // A backup that cannot be read holds a token that could not be tried. With a bridge
+  // that checks tokens answering, "locked out" would be a claim without proof.
+  if (r.unread.length) {
+    const asked = r.findings.some((f) => f.verdict === "refuses");
+    if (asked) ok = false;
+    lines.push(`${asked ? "FAILED" : "WARNING"}: ${r.unread.join(", ")} in ${MESH_HOME} could not be read, so the token${r.unread.length > 1 ? "s" : ""} kept there `
+      + `${r.unread.length > 1 ? "were" : "was"} not tried against the terminal bridge.\n`
+      + `    Make the file readable for this user (or move it away if its token is of no account) and run the rotation again.`);
+  }
+  const how = r.via ? ` after its restart (${r.via})` : "";
+  for (const f of r.findings) {
+    switch (f.verdict) {
+      case "refuses": lines.push(`terminal bridge at ${f.at} refuses the previous token`); break;
+      case "trusts": lines.push(`terminal bridge at ${f.at} is an older program that answers this machine without a token.\n`
+        + `    The network cannot reach it at that address, but a proxy on this machine in front of it can: run 'mesh upgrade'.`); break;
+      case "other": lines.push(`what answers at ${f.at} is not the terminal bridge, and it gives a stranger nothing`); break;
+      case "old": ok = false; lines.push(`FAILED: the terminal bridge at ${f.at} STILL takes `
+        + `${f.tokenFrom ? `a token that was rotated away earlier (the one kept in ${f.tokenFrom})` : "the previous token"}${how}.\n`
+        + `    That token still opens a terminal on this machine. Stop that bridge and start it again;\n`
+        + `    if it is given MESHD_TOKEN through its environment, change the value there.`); break;
+      case "open": ok = false; lines.push(`FAILED: what answers at ${f.at} gives its page WITHOUT any token${how}.\n`
+        + `    If it is the terminal bridge, its program is from before the token check: run 'mesh upgrade', or stop it.`); break;
+      case "slow": ok = false; lines.push(`FAILED: what listens at ${f.at} did not answer in time${how},\n`
+        + `    so it could not be asked whether it still takes the previous token.`); break;
+    }
+  }
+  return { ok, lines };
+}
+
 async function cmdUpgradeLocal(flags: Record<string, string>, bools: Set<string>, cfg: Config) {
   const local = resolveHost("local", cfg);
   const epoch = Math.floor(Date.now() / 1000);
@@ -1177,17 +1486,23 @@ async function cmdUpgradeLocal(flags: Record<string, string>, bools: Set<string>
   }
 
   let backup = "", restarted = "", live = "", rolledBack = "";
+  let bridge: BridgeReport | null = null;
   try {
     backup = swapInMeshd(payload, oldDisk, epoch);
     const bin = syncBin(payload);
     const hooks = syncHooks(payload);
-    const page = syncBridgePage(payload);
     say(`  installed meshd ${newVersion}  (bin: ${bin.updated.length ? bin.updated.join(", ") : "no changes"}${bin.unchanged ? `, ${bin.unchanged} unchanged` : ""})`);
     if (hooks.updated.length) say(`  hooks: ${hooks.updated.join(", ")}`);
-    if (page.updated.length) say(`  terminal page: ${page.updated.join(", ")}`);
+    const bridgeFiles = () => {
+      const synced = syncBridge(payload, epoch);
+      if (synced.page.length) say(`  terminal page: ${synced.page.join(", ")}`);
+      if (synced.program.length) say(`  terminal bridge: ${synced.program.join(", ")}${synced.backup ? `  (previous kept at ${synced.backup})` : ""}`);
+      return synced;
+    };
 
     if (noRestart) {
       say(`  --no-restart: ${MESH_HOME}/meshd is ${newVersion}, the running daemon is still ${oldRunning || "whatever it was"}`);
+      if (bridgeFiles().program.length) say("  --no-restart: a running terminal bridge is still the previous program; the next 'mesh upgrade' restarts it");
     } else {
       restarted = restartDaemon();
       if (!restarted) throw new Error("could not restart meshd (no launchd/systemd service and tmux failed)");
@@ -1203,6 +1518,38 @@ async function cmdUpgradeLocal(flags: Record<string, string>, bools: Set<string>
         throw new Error(`ROLLED BACK: after restart meshd reported ${live || "nothing (unreachable)"}, not ${newVersion}.\n`
           + `  ${MESH_HOME}/meshd is the previous ${oldDisk || "install"} again; the failed tree is kept at ${rolledBack}`);
       }
+      // A running bridge restarts on every upgrade, whether its files changed in this run
+      // or not. It also loads meshd/redact.ts, and a restart that was missed once
+      // (--no-restart, an upgrade that failed before this line) is made up here. The
+      // price is that open terminals reconnect.
+      const synced = bridgeFiles();
+      bridge = await bridgeFollows();
+      const where = bridge.findings.map((f) => f.at).join(", ");
+      const open = bridge.findings.filter((f) => f.verdict === "open").map((f) => f.at).join(", ");
+      if (bridge.via) say(`  terminal bridge restarted via ${bridge.via}`);
+      // The previous program is never put back: it may be the one that answers anyone.
+      if (bridge.ended) throw new Error(`meshd ${newVersion} is up, but the terminal bridge was stopped (tmux) and could not be started again.`);
+      if (bridge.via && !bridge.fresh) {
+        throw new Error(`meshd ${newVersion} is up, and the terminal bridge was restarted (${bridge.via}), but no new bridge process answers`
+          + `${where ? `: what answers at ${where} is not it` : ` on port ${bridge.port}`}.\n`
+          + `  Something else may hold the port, or the bridge is still starting. The bridge's previous program is kept at ${synced.backup || "(no program file was replaced)"}.`);
+      }
+      if (bridge.via && open) {
+        throw new Error(`meshd ${newVersion} is up, but after the bridge's restart (${bridge.via}) a page still comes WITHOUT any token at ${open}.\n`
+          + `  Another bridge with an old program may run beside it. Stop it.`);
+      }
+      if (bridge.mute.length) say(`  note: no connection opens at ${bridge.mute.join(", ")} (a firewall or a tunnel?), so nothing was asked there`);
+      const stale = bridge.findings.filter((f) => f.stale).map((f) => f.at).join(", ");
+      if (stale) {
+        say(`  WARNING: what answers at ${stale} did not come from this restart: another process runs beside the bridge.`);
+        say(`  If it is a terminal bridge, it still runs the previous program: stop it and start it again.`);
+      }
+      if (!bridge.via && bridge.findings.length) {
+        say(`  WARNING: something answers on the bridge's port (${where}) and nothing that this command knows runs it.`);
+        say(`  It was not restarted. If it is the terminal bridge, it still runs the previous program: stop it and start it again.`);
+        if (open) say(`  WARNING: at ${open} its page comes WITHOUT any token.`);
+      }
+      if (!bridge.via && !bridge.findings.length && bridge.installed) say(`  terminal bridge: none answers on port ${bridge.port}; the new program runs from its next start`);
     }
   } finally {
     rmSync(staging, { recursive: true, force: true });
@@ -1213,7 +1560,9 @@ async function cmdUpgradeLocal(flags: Record<string, string>, bools: Set<string>
     console.log(`  backup   ${backup}`);
     console.log(`  restart  ${restarted || "skipped (--no-restart)"}`);
     if (live) console.log(`  meshd    ${live} up on ${local.ip}:${local.port}`);
-  }, { ok: true, host: local.name, from: oldDisk, fromRunning: oldRunning, to: newVersion, backup, restarted: restarted || null, running: live || null, src });
+    if (bridge?.via) console.log(`  bridge   restarted (${bridge.via}), a new process answers`);
+    if (bridge && !bridge.via && bridge.findings.length) console.log(`  bridge   NOT restarted: nothing that this command knows runs it`);
+  }, { ok: true, host: local.name, from: oldDisk, fromRunning: oldRunning, to: newVersion, backup, restarted: restarted || null, running: live || null, bridgeRestarted: bridge?.via || null, bridge: bridge?.findings ?? null, bridgeUnreachable: bridge?.mute ?? null, src });
 }
 
 // Remote upgrades deliberately add no daemon endpoint: /agents/new already exists and is
@@ -1361,13 +1710,20 @@ async function cmdTokenRotateLocal(bools: Set<string>, cfg: Config) {
     `  Rotate the meshd bearer token on this machine (${MESH_HOME}).`,
     "",
     "  This mints a new 64-character secret, keeps the old one as a token.bak-* file,",
-    "  updates the service definition, and restarts meshd. Afterwards:",
+    "  updates the service definition, and restarts meshd and the terminal bridge. Afterwards:",
     ...REPAIR_NOTICE,
     "",
   ], bools.has("yes"));
 
-  const backup = old ? join(MESH_HOME, `token.bak-${utcStamp()}`) : "";
-  if (backup) { writeFileSync(backup, old + "\n", { mode: 0o600 }); chmodSync(backup, 0o600); }
+  // A backup never replaces another one. The name has a resolution of one second, and
+  // the file it would write over may hold the only copy of a token that still has to
+  // be tried against the bridge (two rotations at once, one of them started with -H).
+  let backup = "";
+  for (let n = 1; old && !backup; n++) {
+    const name = join(MESH_HOME, `token.bak-${utcStamp()}${n > 1 ? `-${n}` : ""}`);
+    try { writeFileSync(name, old + "\n", { mode: 0o600, flag: "wx" }); chmodSync(name, 0o600); backup = name; }
+    catch (e: any) { if (e?.code !== "EEXIST" || n > 99) throw e; }
+  }
   const token = mintToken();
   writeTokenFile(token);
   say(`  new token written to ${TOKEN_FILE} (0600)`);
@@ -1396,15 +1752,20 @@ async function cmdTokenRotateLocal(bools: Set<string>, cfg: Config) {
 
   // A patched plist must be RE-READ, not kickstarted — see restartDaemon.
   const restarted = restartDaemon(token, supervisors.includes("launchd"));
+  // The bridge at once, before anything below can end this command: whatever becomes of
+  // meshd, the previous token must not go on opening a terminal.
+  const bridge = await bridgeFollows(rotatedAway(old));
+  const bridgeSays = bridgeAfterRotation(bridge);
+  const also = bridgeSays.lines.map((l) => `\n  ${l}`).join("");
   if (!restarted) {
     die(`the token file is rotated but meshd could NOT be restarted (no launchd/systemd service and tmux failed).\n`
-      + `  The daemon is still serving the OLD token. Start it yourself, then re-run 'mesh doctor'.`);
+      + `  The daemon is still serving the OLD token. Start it yourself, then re-run 'mesh doctor'.${also}`);
   }
   say(`  restarted via ${restarted}`);
   const live = await pollVersion(local, (v) => Boolean(v), 20000);
   if (!live) {
     die(`the token file is rotated and meshd was restarted, but nothing answers ${local.ip}:${local.port}/health.\n`
-      + `  Check the daemon before assuming this machine is reachable again.`);
+      + `  Check the daemon before assuming this machine is reachable again.${also}`);
   }
 
   // Proof, not a shape check. /pair/claim hands a phone the token the DAEMON is running
@@ -1420,11 +1781,14 @@ async function cmdTokenRotateLocal(bools: Set<string>, cfg: Config) {
   if (served === "old") {
     die(`meshd restarted but is STILL serving the previous token.\n`
       + `  Something outside ${MESH_HOME} is supplying MESHD_TOKEN (a shell export, or a service\n`
-      + `  definition this command does not know about). The leaked token is still live — fix that first.`);
+      + `  definition this command does not know about). The leaked token is still live — fix that first.${also}`);
   }
   let tokenCheck: any = null;
   try { tokenCheck = (await api(local, "GET", "/doctor"))?.checks?.token ?? null; } catch { /* older daemon */ }
   if (readFileSync(TOKEN_FILE, "utf8").trim() === old) die("the token file still holds the previous value — rotation failed");
+
+  if (!bridgeSays.ok) die(`meshd serves the new token, but the terminal bridge is not locked to it:${also}`);
+  for (const l of bridgeSays.lines) say(`  ${l}`);
 
   out(() => {
     console.log("");
@@ -1433,6 +1797,9 @@ async function cmdTokenRotateLocal(bools: Set<string>, cfg: Config) {
     console.log(`  backup   ${backup || "(none — there was no previous token)"}`);
     console.log(`  restart  ${restarted}${supervisors.length ? ` (${supervisors.join("+")} definition updated)` : ""}`);
     console.log(`  meshd    ${live} up on ${local.ip}:${local.port}`);
+    // Only where that was asked: a bridge that checks tokens and refused them.
+    const refused = bridge.findings.filter((f) => f.verdict === "refuses").map((f) => f.at);
+    if (refused.length) console.log(`  bridge   no token that was rotated away opens the terminal bridge (${refused.join(", ")})`);
     console.log(`  verified ${served === "new"
       ? "the running daemon serves the new token (pair round-trip)"
       : `daemon token check: ${tokenCheck?.ok ? "set" : "NOT set"} — this daemon is too old to prove which one`}`);
@@ -1443,7 +1810,8 @@ async function cmdTokenRotateLocal(bools: Set<string>, cfg: Config) {
     console.log("");
   }, {
     ok: true, host: local.name, tokenFile: TOKEN_FILE, backup: backup || null,
-    restarted, supervisors, running: live, servesNewToken: served === "new",
+    restarted, supervisors, running: live, servesNewToken: served === "new", bridgeRestarted: bridge.via || null, bridge: bridge.findings,
+    bridgeUnreadBackups: bridge.unread, bridgeUnreachable: bridge.mute,
     doctorToken: tokenCheck?.ok ?? null, repairRequired: REPAIR_NOTICE,
   });
 }
@@ -1491,6 +1859,8 @@ async function cmdTokenRotateRemote(flags: Record<string, string>, bools: Set<st
     if (dead) {
       console.log("");
       console.log(`mesh token rotate: ${h.name} rotated — the token in ${HOSTS_FILE} is now rejected (401).`);
+      console.log(`  The terminal bridge on ${h.name} is restarted and checked by the rotation there, after meshd.`);
+      console.log(`  That result is not visible from here: mesh peek ${name} -H ${h.name}`);
       console.log("");
       console.log(`  Nothing here can read the new one. Either:`);
       console.log(`    · run 'mesh pair' on ${h.name} and scan it with the phone (it re-adopts the fleet), or`);
@@ -1502,7 +1872,7 @@ async function cmdTokenRotateRemote(flags: Record<string, string>, bools: Set<st
       console.log(`  Inspect it: mesh peek ${name} -H ${h.name}`);
       console.log(`  A host whose 'mesh' predates 'token rotate' will have printed an unknown-command error there.`);
     }
-  }, { ok: dead, host: h.name, session: name, lastStatus: last, oldTokenRejected: dead });
+  }, { ok: dead, host: h.name, session: name, lastStatus: last, oldTokenRejected: dead, bridgeChecked: false });
   if (!dead) process.exit(1);
 }
 
@@ -2458,6 +2828,11 @@ Locally: mints 64 hex characters, keeps the old value as ${MESH_HOME}/token.bak-
 rewrites the launchd plist / systemd unit (they embed the token, so a restart alone
 would bring the daemon back on the OLD one), restarts meshd, and then proves the running
 daemon serves the new token by pairing against itself over loopback.
+
+A running terminal bridge is restarted too. Then whatever answers on the bridge's port,
+at every address of this machine, is asked as a stranger: it must not open with the old
+token. If it does, or if it cannot be asked, the command ends with a failure that says
+why. A bridge that is not running is not started.
 
 The new token is NEVER printed — not even with --json. Read it from ${TOKEN_FILE}
 if you must; better, run 'mesh pair' and let the phone take it.

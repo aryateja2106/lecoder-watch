@@ -1,6 +1,6 @@
 // server.ts — rmux-bridge: the :7820 daemon that serves the phone's xterm.js terminal and attaches it to a mux session over a token-gated WebSocket.
 import { unlink } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { timingSafeEqual } from "node:crypto";
 import { join } from "node:path";
 import { homedir, tmpdir, networkInterfaces, hostname } from "node:os";
@@ -182,16 +182,53 @@ let server: ReturnType<typeof Bun.serve<WsData>>;
 // upgrade, so the token may also arrive as the `mesh_token` cookie the phone app sets
 // for this origin. Never from the URL. Fail closed: no token configured → nothing but
 // loopback gets in.
-function readToken(): string {
+//
+// The token file is read again whenever it changes, and every open terminal is closed
+// then. Until 2026-12-25 it was read once, at start: after `mesh token rotate` the
+// previous token went on opening a terminal, which is a shell, until the bridge happened
+// to restart. A bridge given MESHD_TOKEN through its environment cannot follow a
+// rotation; install.sh does not do that.
+const TOKEN_FILE = join(process.env.MESH_HOME ?? join(homedir(), ".mesh"), "token");
+let tokenKey = "";
+let tokenNow = "";
+function token(): string {
   const fromEnv = process.env.MESHD_TOKEN?.trim();
   if (fromEnv) return fromEnv;
+  let key = "none";
   try {
-    return readFileSync(join(process.env.MESH_HOME ?? join(homedir(), ".mesh"), "token"), "utf8").trim();
+    const s = statSync(TOKEN_FILE);
+    key = `${s.ino}:${s.mtimeMs}:${s.ctimeMs}:${s.size}`;
   } catch {
-    return "";
+    // no file: no token, and nothing but loopback gets in
   }
+  if (key !== tokenKey) {
+    try {
+      tokenNow = key === "none" ? "" : readFileSync(TOKEN_FILE, "utf8").trim();
+      tokenKey = key;
+    } catch {
+      // The file could not be read this time: nobody gets in with a token, and the
+      // next request reads it again.
+      tokenNow = "";
+    }
+  }
+  return tokenNow;
 }
-const TOKEN = readToken();
+// Every open terminal, so that a changed token can end them all. The close code is one
+// of the application's own (4000-4999), not 1008: the page does not come back after
+// 1008, and here it should. It loads again and is asked for the new token, or, opened
+// on this machine itself, goes on.
+const TOKEN_CHANGED = 4001;
+const connections = new Set<ServerWebSocket<WsData>>();
+let tokenAtLastLook = token();
+setInterval(() => {
+  const now = token();
+  if (now === tokenAtLastLook) return;
+  tokenAtLastLook = now;
+  for (const ws of connections) ws.close(TOKEN_CHANGED, "the token changed");
+}, 1000);
+// When this process started. /health gives it as a header, so that `mesh upgrade` can
+// tell a bridge that really restarted from one that only still answers.
+const STARTED = String(Date.now());
 // Set BRIDGE_TRUST_LOOPBACK=0 when a reverse proxy on this host fronts the bridge (the
 // proxy's peers would otherwise all look local). The self-check uses it too.
 const TRUST_LOOPBACK = process.env.BRIDGE_TRUST_LOOPBACK !== "0";
@@ -268,11 +305,12 @@ function authorized(req: Request): boolean {
     const ip = server.requestIP(req)?.address ?? "";
     if (ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1") return true;
   }
-  if (!TOKEN) return false;
+  const expected = token();
+  if (!expected) return false;
   const auth = req.headers.get("authorization") ?? "";
-  if (auth.startsWith("Bearer ") && safeEqual(auth.slice("Bearer ".length), TOKEN)) return true;
+  if (auth.startsWith("Bearer ") && safeEqual(auth.slice("Bearer ".length), expected)) return true;
   const cookie = cookieValue(req.headers.get("cookie"), "mesh_token");
-  return Boolean(cookie) && safeEqual(cookie, TOKEN);
+  return Boolean(cookie) && safeEqual(cookie, expected);
 }
 
 // ---------- redacted fan-out ----------
@@ -484,7 +522,7 @@ server = Bun.serve<WsData>({
       return new Response("Method Not Allowed", { status: 405 });
     }
     if (url.pathname === "/health") {
-      return new Response(JSON.stringify({ ok: true, auth: TOKEN ? "token" : "loopback-only" }), { headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ ok: true, auth: token() ? "token" : "loopback-only" }), { headers: { "content-type": "application/json", "x-bridge-started": STARTED } });
     }
     // DNS-rebinding guard (parity with meshd): a foreign Host addressing this bridge is a
     // browser being steered at a service it should not reach.
@@ -525,12 +563,14 @@ server = Bun.serve<WsData>({
   },
   websocket: {
     open(ws) {
+      connections.add(ws);
       void handleOpen(ws);
     },
     message(ws, message) {
       void handleMessage(ws, message);
     },
     close(ws) {
+      connections.delete(ws);
       const target = wsTarget(ws.data);
       ws.unsubscribe(target);
       const runtime = sessions.get(target);
