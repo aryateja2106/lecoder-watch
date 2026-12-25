@@ -44,7 +44,8 @@
 #
 # WHAT THIS DOES NOT PROVE:
 #   * the launchd and systemd restarts. No service is registered under the test prefix,
-#     so the tmux fallback is what runs.
+#     so the tmux fallback is what runs. check-bridge-launchd.sh (opt-in) runs the
+#     launchd one; the systemd one is not run anywhere.
 #   * real tmux. A stand-in on PATH keeps each "session" as a background process, so
 #     this check also runs on a machine without tmux. Two differences: a session gets
 #     the caller's environment plus the file sessions/server.env (a real one gets the
