@@ -21,11 +21,11 @@ A file's purpose is its own first comment line; a missing one is a defect in the
 | `MeshWatchWidgets/` | 3 | ~200 | iOS Live Activity: Lock Screen, Dynamic Island, Smart Stack |
 | `WatchWidgets/` | 1 | ~100 | Watch complication reading the shared App Group glance |
 | `install/payload/meshd/` | 27 | ~8,100 | The daemon (bun + TypeScript). The ONE shipping copy; server.ts is the route table |
-| `install/payload/bin/` | 9 | ~3,700 | The mesh CLI and the helper binaries installed to ~/.mesh/bin |
-| `install/payload/rmux-bridge/` | 4 | ~1,000 | Second daemon on :7820 serving the phone's xterm.js terminal |
+| `install/payload/bin/` | 9 | ~4,100 | The mesh CLI and the helper binaries installed to ~/.mesh/bin |
+| `install/payload/rmux-bridge/` | 4 | ~1,100 | Second daemon on :7820 serving the phone's xterm.js terminal |
 | `install/` | 3 | ~1,000 | The installer the one-liner fetches; runs on macOS and Linux |
 | `web/` | 4 | ~1,400 | Landing page (mesh.lesearch.ai) and the privacy page |
-| `scripts/` | 136 | ~13,400 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
+| `scripts/` | 137 | ~14,000 | Self-checks (check-*), gates (gate-*), release and map tooling — see [CHECKS.md](CHECKS.md) |
 
 Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `Shared/MeshClient.swift`, `install/payload/meshd/server.ts`, `install/payload/meshd/auth.ts`, `install/payload/meshd/pair.ts`, `project.yml`.
 
@@ -145,7 +145,7 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | `push.ts` | M | APNs push — meshd notifies the phone directly (no cloud relay, local-first) | check-alert-gating, check-mesh-push |
 | `qr.ts` | L | a QR encoder with no dependencies, because the payload ships as plain .ts files that bun runs in place: an npm package here would mean an install step on every… | check-pair-qr |
 | `redact.ts` | M | every string that leaves this Mac for a phone, a watch, Apple's push servers or the events file passes through redact() first | check-redact |
-| `server.ts` | XL | meshd — one per machine. System stats + agent (rmux) control + OpenUsage, over Tailscale. bun + TypeScript. Auth: Bearer <MESHD_TOKEN>. Bind… *[serialized — the route table]* | check-agent-new-latency, check-approve-path, check-apps-ota, check-apps-serve, check-brain, check-brand, check-chat-search, check-clean-install, check-cross-host-cp, check-daemon-050, check-daemon-gaps, check-daily-use-fixes, check-fleet, check-fleet-map, check-harness-picker, check-host-guard, check-install-idempotent, check-kb-federation, check-linux-desktop, check-mesh-auth, check-mesh-doctor, check-mesh-upgrade, check-mesh-version, check-native-terminal-keys, check-package-mesh-install, check-pair-auth, check-paste-epipe, check-product-spec, check-pty-route, check-published, check-roundtrip, check-session-snapshots, check-usage-counters, check-watch-terminal-wiring, check-wol |
+| `server.ts` | XL | meshd — one per machine. System stats + agent (rmux) control + OpenUsage, over Tailscale. bun + TypeScript. Auth: Bearer <MESHD_TOKEN>. Bind… *[serialized — the route table]* | check-agent-new-latency, check-approve-path, check-apps-ota, check-apps-serve, check-brain, check-brand, check-bridge-restart, check-chat-search, check-clean-install, check-cross-host-cp, check-daemon-050, check-daemon-gaps, check-daily-use-fixes, check-fleet, check-fleet-map, check-harness-picker, check-host-guard, check-install-idempotent, check-kb-federation, check-linux-desktop, check-mesh-auth, check-mesh-doctor, check-mesh-upgrade, check-mesh-version, check-native-terminal-keys, check-package-mesh-install, check-pair-auth, check-paste-epipe, check-product-spec, check-pty-route, check-published, check-roundtrip, check-session-snapshots, check-usage-counters, check-watch-terminal-wiring, check-wol |
 | `sessions.ts` | M | lossless version history for agent transcripts on this machine: every Claude Code and Codex session is snapshotted before compaction or cleanup can destroy it,… | check-chat-search, check-session-snapshots |
 | `telemetry.ts` | S | one anonymized heartbeat a day, and nothing else, ever | check-feedback-cloud, check-usage-counters |
 | `usage.ts` | S | which parts of LeSearch get used from the phone and the watch, as "days out of the last 7", kept on this machine and added to the daily heartbeat as plain… | check-usage-counters |
@@ -155,7 +155,7 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 
 | file | size | purpose | checks |
 |---|---|---|---|
-| `mesh` | XL | command-line control for a LeSearch AI fleet (the meshd HTTP API) | check-apps-ota, check-brand, check-bridge-kill-scope, check-clean-install, check-cross-host-cp, check-fleet-map, check-kb-federation, check-mesh-apps, check-mesh-doctor, check-mesh-hooks, check-mesh-onboarding, check-mesh-skills, check-mesh-uninstall, check-mesh-upgrade, check-mesh-version, check-pair-auth, check-published, check-remote-agent-loop, check-session-snapshots, check-tmux-restart, check-token-rotate |
+| `mesh` | XL | command-line control for a LeSearch AI fleet (the meshd HTTP API) | check-apps-ota, check-brand, check-bridge-kill-scope, check-bridge-restart, check-clean-install, check-cross-host-cp, check-fleet-map, check-kb-federation, check-mesh-apps, check-mesh-doctor, check-mesh-hooks, check-mesh-onboarding, check-mesh-skills, check-mesh-uninstall, check-mesh-upgrade, check-mesh-version, check-pair-auth, check-published, check-remote-agent-loop, check-session-snapshots, check-tmux-restart, check-token-rotate |
 | `mesh-agent-run` | S | run a command under an agent's name and post its start/finish (failures at level error) to meshd as events | check-daemon-050, check-mesh-hook, check-remote-agent-loop |
 | `mesh-codex-notify` | S | Codex `notify` shim: runs the user's original notify hook if any, then posts a 'Codex turn ended' event to meshd | check-mesh-hook |
 | `mesh-event` | S | post a small agent notification (source, title, body) to the local meshd /events feed | check-mesh-hook, check-package-mesh-install |
@@ -172,7 +172,7 @@ Serialized files (one agent at a time, per AGENTS.md): `Shared/Models.swift`, `S
 | `public/index.html` | M | — | — |
 | `public/vendor/addon-fit.js` | S | — | — |
 | `public/vendor/xterm.js` | S | — | check-phone-input-and-wake |
-| `src/server.ts` | M | rmux-bridge: the :7820 daemon that serves the phone's xterm.js terminal and attaches it to a mux session over a token-gated WebSocket | check-bridge-auth, check-package-mesh-install |
+| `src/server.ts` | M | rmux-bridge: the :7820 daemon that serves the phone's xterm.js terminal and attaches it to a mux session over a token-gated WebSocket | check-bridge-auth, check-bridge-restart, check-package-mesh-install |
 
 ## `install/`
 

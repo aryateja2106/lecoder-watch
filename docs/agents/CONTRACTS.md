@@ -87,12 +87,12 @@
 
 | method | path | auth | where |
 |---|---|---|---|
-| ANY | `/` | see file | rmux-bridge/src/server.ts:504 |
-| ANY | `/attach` | see file | rmux-bridge/src/server.ts:516 |
-| ANY | `/health` | see file | rmux-bridge/src/server.ts:486 |
-| ANY | `/xterm/addon-fit.js` | see file | rmux-bridge/src/server.ts:513 |
-| ANY | `/xterm/xterm.css` | see file | rmux-bridge/src/server.ts:507 |
-| ANY | `/xterm/xterm.js` | see file | rmux-bridge/src/server.ts:510 |
+| ANY | `/` | see file | rmux-bridge/src/server.ts:542 |
+| ANY | `/attach` | see file | rmux-bridge/src/server.ts:554 |
+| ANY | `/health` | see file | rmux-bridge/src/server.ts:524 |
+| ANY | `/xterm/addon-fit.js` | see file | rmux-bridge/src/server.ts:551 |
+| ANY | `/xterm/xterm.css` | see file | rmux-bridge/src/server.ts:545 |
+| ANY | `/xterm/xterm.js` | see file | rmux-bridge/src/server.ts:548 |
 
 ## Capabilities
 
